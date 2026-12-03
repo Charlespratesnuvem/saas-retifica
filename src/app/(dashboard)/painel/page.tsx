@@ -19,8 +19,12 @@ export default function PainelPage() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Ordens de Serviço</CardTitle>
-            <CardDescription>Chega na Fase 1, com recepção, fotos e Kanban de chão de fábrica.</CardDescription>
+            <CardTitle className="text-base">
+              <Link href="/os" className="hover:underline">
+                Ordens de Serviço
+              </Link>
+            </CardTitle>
+            <CardDescription>Abertura, conferência e fotos da recepção. Kanban de chão de fábrica em seguida.</CardDescription>
           </CardHeader>
         </Card>
         <Card>

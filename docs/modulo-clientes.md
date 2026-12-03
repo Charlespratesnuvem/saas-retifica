@@ -37,5 +37,5 @@ Todas com `tenant_id`, RLS, chaves estrangeiras compostas `(tenant_id, id)` e te
 ## Pronto quando
 
 - [x] Cadastro dos três tipos de cliente com validação de documento
-- [ ] Cliente com dois motores mostra o histórico de OS de cada um (a aba OS é preenchida na Fase 1b)
+- [x] Cliente com dois motores mostra o histórico de OS de cada um
 - [x] Documento repetido no mesmo tenant bloqueado; em tenants diferentes permitido
