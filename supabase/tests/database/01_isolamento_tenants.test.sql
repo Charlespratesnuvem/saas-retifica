@@ -14,7 +14,9 @@ values
   ('00000000-0000-0000-0000-00000000000c', 'carla@retificaa.com', '{"nome":"Carla"}', 'authenticated', 'authenticated');
 
 select is(
-  (select count(*)::int from public.profiles),
+  (select count(*)::int from public.profiles where id in (
+    '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b',
+    '00000000-0000-0000-0000-00000000000c')),
   3,
   'perfil criado automaticamente para cada usuário'
 );

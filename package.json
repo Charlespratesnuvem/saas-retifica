@@ -10,12 +10,13 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:db": "supabase test db",
     "test:db:local": "./scripts/test-db-local.sh",
-    "test:e2e": "node tests/e2e/fase0.e2e.mjs && node tests/e2e/fase1a.e2e.mjs && node tests/e2e/fase1b.e2e.mjs"
+    "test:e2e": "node tests/e2e/fase0.e2e.mjs && node tests/e2e/fase1a.e2e.mjs && node tests/e2e/fase1b.e2e.mjs && node tests/e2e/fase1c.e2e.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
     "@radix-ui/react-label": "^2.1.17",
     "@radix-ui/react-slot": "^1.5.0",
+    "@react-pdf/renderer": "4.8.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",

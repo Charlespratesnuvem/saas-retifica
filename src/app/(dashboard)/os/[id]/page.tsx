@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireEmpresa } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
@@ -43,7 +44,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     .maybeSingle();
   if (!os) notFound();
 
-  const [{ data: itens }, { data: fotosDb }, { data: historico }] = await Promise.all([
+  const [{ data: itens }, { data: fotosDb }, { data: historico }, { data: analise }] = await Promise.all([
     supabase
       .from("os_checklist_itens")
       .select("id, item, recebido, estado, observacao")
@@ -59,6 +60,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
       .select("id, de, para, observacao, created_at")
       .eq("os_id", id)
       .order("created_at", { ascending: false }),
+    supabase.from("analises_dimensionais").select("id, status, concluida_em").eq("os_id", id).maybeSingle(),
   ]);
 
   const caminhos = (fotosDb ?? []).map((f) => f.storage_path);
@@ -129,6 +131,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
             status={status}
             podeAprovarCancelarEntregar={ctx.papel !== "tecnico"}
             recepcaoPronta={fotosRecepcao.length >= os.fotos_minimas && pendentes === 0}
+            analiseConcluida={os.tipo === "garantia" || analise?.status === "concluida"}
           />
         ) : null}
       </div>
@@ -232,6 +235,39 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
           </div>
         </CardContent>
       </Card>
+
+      {!naRecepcao && status !== "cancelada" ? (
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+            <div className="grid gap-1.5">
+              <CardTitle className="text-base">Análise Dimensional e Diagnóstico</CardTitle>
+              <CardDescription>
+                {analise?.status === "concluida"
+                  ? `Concluída em ${dataBr(analise.concluida_em, true)}.`
+                  : analise
+                    ? "Em andamento."
+                    : status === "em_analise"
+                      ? "Ainda não iniciada. É obrigatória para enviar a OS para aprovação."
+                      : "Não realizada."}
+              </CardDescription>
+            </div>
+            <div className="flex gap-2">
+              {analise?.status === "concluida" ? (
+                <Button asChild variant="outline" size="sm">
+                  <a href={`/os/${os.id}/analise/pdf`} target="_blank" rel="noreferrer">
+                    Baixar PDF
+                  </a>
+                </Button>
+              ) : null}
+              {analise || status === "em_analise" ? (
+                <Button asChild size="sm" variant={analise?.status === "concluida" ? "ghost" : "default"}>
+                  <Link href={`/os/${os.id}/analise`}>{analise ? "Abrir análise" : "Fazer análise"}</Link>
+                </Button>
+              ) : null}
+            </div>
+          </CardHeader>
+        </Card>
+      ) : null}
 
       {!naRecepcao ? (
         <Card>
