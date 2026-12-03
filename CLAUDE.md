@@ -110,6 +110,6 @@ Este é um SaaS multi-tenant desenvolvido para gerenciar 100% da operação de r
 * **Domínio:** `app.autoprates.com.br` (sistema) e `supabase.autoprates.com.br` (API do Supabase).
 * **Tenant ativo:** `profiles.active_tenant_id`, validado contra `memberships` pela função `public.current_tenant_id()`. Nas políticas, chame sempre `(select public.current_tenant_id())`. Não depende de claims customizadas no JWT, então trocar de empresa vale na hora.
 * **Escrita sensível via funções SQL:** `memberships`, `convites` e `tenants` (criação) só mudam por funções `security definer` que validam papel e regras. Não conceda INSERT/UPDATE direto nessas tabelas.
-* **Next.js 16:** `cacheComponents` ligado. Leitura de sessão/cookies fica dentro de `<Suspense>`; o middleware agora se chama `src/proxy.ts`. Leia `node_modules/next/dist/docs/` antes de usar APIs novas.
+* **Next.js 16:** `cacheComponents` desligado (o cliente do Supabase lê o relógio ao iniciar, o que o prerender parcial rejeita). O middleware agora se chama `src/proxy.ts`. Leia `node_modules/next/dist/docs/` antes de usar APIs novas.
 * **Testes de banco:** `npx supabase test db` (com Docker) ou `scripts/test-db-local.sh` (Postgres comum + pgTAP). Toda tabela nova ganha teste de isolamento entre tenants.
 * **Especificações:** ficam em `docs/`. O plano geral está em `docs/plano-geral.md`.
