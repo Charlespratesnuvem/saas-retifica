@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // prerender parcial rejeita. Reavaliar quando o Supabase SSR suportar.
   cacheComponents: false,
   poweredByHeader: false,
+  // Gerador de PDF (Análise Dimensional e Diagnóstico) roda só no servidor.
+  serverExternalPackages: ["@react-pdf/renderer"],
   experimental: {
     // Fotos da OS chegam por Server Action já comprimidas no navegador
     // (alvo de ~500 KB); o limite deixa folga para câmeras sem compressão.

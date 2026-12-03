@@ -1,6 +1,5 @@
 // Teste ponta a ponta da Fase 1b: abertura da OS, conferência e fotos da
-// recepção (com upload real ao Storage), fluxo de situação até a entrega e
-// cancelamento. Requer o app rodando e o Supabase local com Storage.
+// recepção (com upload real ao Storage), travas do fluxo e cancelamento. Requer o app rodando e o Supabase local com Storage.
 import { chromium } from "playwright";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
@@ -90,30 +89,17 @@ const toast = (p, t) => p.getByText(t, { exact: true }).first().waitFor();
   }
   step('recepção concluída; checklist e fotos da recepção travados');
 
-  for (const [botao, situacao] of [
-    ['Enviar para aprovação', 'Aguardando aprovação'],
-    ['Registrar aprovação', 'Aprovada'],
-    ['Iniciar execução', 'Em execução'],
-  ]) {
-    await p.getByRole('button', { name: botao }).click();
-    await p.getByText(situacao, { exact: true }).first().waitFor();
-    await p.waitForLoadState('networkidle');
+  // Análise obrigatória antes da aprovação (feita no teste da Fase 1c)
+  if (!(await p.getByRole('button', { name: 'Enviar para aprovação' }).isDisabled())) {
+    throw new Error('envio para aprovação deveria exigir a análise');
   }
   await p.getByText('Etapa atual: Desmontagem').waitFor();
   await p.setInputFiles('input[type=file]', fotos(1));
   await p.getByText('Desmontagem', { exact: true }).last().waitFor({ timeout: 30000 });
   await p.getByLabel('Mostrar ao cliente').last().check();
   await toast(p, 'Foto liberada para o cliente.');
-  step('aprovada, em execução, foto da desmontagem liberada ao cliente');
-
-  await p.getByRole('button', { name: 'Marcar como pronta' }).click();
-  await p.getByText('Pronta', { exact: true }).first().waitFor();
-  await p.getByRole('button', { name: 'Registrar entrega' }).click();
-  await p.getByText('Entregue', { exact: true }).first().waitFor();
-  await p.waitForLoadState('networkidle');
-  if (await p.getByRole('button', { name: 'Cancelar OS' }).count()) throw new Error('OS entregue não pode ser cancelada');
-  await shot(p, '02-entregue');
-  step('OS entregue');
+  await shot(p, '02-em-analise');
+  step('em análise na desmontagem; aprovação bloqueada sem análise; foto liberada ao cliente');
 
   // Segunda OS a partir do cliente, cancelada com motivo
   await abrir(p, urlCliente.replace(BASE, '') + '?aba=os');
@@ -132,7 +118,7 @@ const toast = (p, t) => p.getByText(t, { exact: true }).first().waitFor();
 
   // Lista
   await abrir(p, '/os');
-  await p.getByText('Nenhuma OS em aberto.').waitFor();
+  await p.getByText('1 OS').waitFor();
   await abrir(p, '/os?status=todas');
   await p.getByText('2 OS').waitFor();
   await abrir(p, '/os?status=todas&q=1');

@@ -14,11 +14,13 @@ export function AcoesOs({
   status,
   podeAprovarCancelarEntregar,
   recepcaoPronta,
+  analiseConcluida,
 }: {
   osId: string;
   status: StatusOs;
   podeAprovarCancelarEntregar: boolean;
   recepcaoPronta: boolean;
+  analiseConcluida: boolean;
 }) {
   const [pendente, startTransition] = useTransition();
   const [cancelando, setCancelando] = useState(false);
@@ -65,13 +67,21 @@ export function AcoesOs({
     <div className="flex flex-wrap items-center gap-2">
       {proximos.map((para, i) => {
         const voltar = status === "aguardando_aprovacao" && para === "em_analise";
-        const bloqueado = status === "recebida" && para === "em_analise" && !recepcaoPronta;
+        const bloqueado =
+          (status === "recebida" && para === "em_analise" && !recepcaoPronta) ||
+          (para === "aguardando_aprovacao" && !analiseConcluida);
         return (
           <Button
             key={para}
             variant={i === 0 && !voltar ? "default" : "outline"}
             disabled={pendente || bloqueado}
-            title={bloqueado ? "Faça a conferência e as fotos mínimas da recepção" : undefined}
+            title={
+              bloqueado
+                ? para === "em_analise"
+                  ? "Faça a conferência e as fotos mínimas da recepção"
+                  : "Conclua a Análise Dimensional e Diagnóstico"
+                : undefined
+            }
             onClick={() => avancar(para)}
           >
             {voltar ? "Voltar para análise" : ACAO_STATUS_LABEL[para]}
