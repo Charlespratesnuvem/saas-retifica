@@ -17,7 +17,9 @@ import {
 } from "@/lib/os";
 import { formatarDocumento, formatarPlaca } from "@/lib/validation/clientes";
 import { uuidSchema } from "@/lib/validation/schemas";
+import { publicEnv } from "@/lib/env";
 import { AcoesOs } from "./acoes-os";
+import { PortalLink } from "./portal-link";
 import { ChecklistRecepcao, type ItemChecklist } from "./checklist";
 import { DadosOsForm } from "./dados-form";
 import { EnviarFoto, FotoCard, type Foto } from "./fotos";
@@ -36,7 +38,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     .from("ordens_servico")
     .select(
       `id, numero, tipo, status, etapa_atual, relato_cliente, km_motor, fotos_minimas, data_entrada,
-       previsao_entrega, data_entrega, motivo_cancelamento,
+       previsao_entrega, data_entrega, motivo_cancelamento, public_token,
        clientes(id, nome, cpf_cnpj, whatsapp, telefone),
        motores(id, descricao, numero_motor, placa, modelos_motor(fabricante, modelo))`,
     )
@@ -44,7 +46,8 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     .maybeSingle();
   if (!os) notFound();
 
-  const [{ data: itens }, { data: fotosDb }, { data: historico }, { data: analise }] = await Promise.all([
+  const [{ data: itens }, { data: fotosDb }, { data: historico }, { data: analise }, { data: etapas }, { data: equipe }] =
+    await Promise.all([
     supabase
       .from("os_checklist_itens")
       .select("id, item, recebido, estado, observacao")
@@ -61,7 +64,14 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
       .eq("os_id", id)
       .order("created_at", { ascending: false }),
     supabase.from("analises_dimensionais").select("id, status, concluida_em").eq("os_id", id).maybeSingle(),
+    supabase
+      .from("os_etapas")
+      .select("id, etapa, operador_id, iniciada_em, finalizada_em, duracao_min, retrabalho, observacao")
+      .eq("os_id", id)
+      .order("iniciada_em"),
+    supabase.rpc("nomes_equipe"),
   ]);
+  const nomes = new Map(((equipe ?? []) as { user_id: string; nome: string }[]).map((e) => [e.user_id, e.nome]));
 
   const caminhos = (fotosDb ?? []).map((f) => f.storage_path);
   const { data: assinadas } = caminhos.length
@@ -177,6 +187,24 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
         </Card>
       </div>
 
+      {status !== "cancelada" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Acompanhamento do cliente</CardTitle>
+            <CardDescription>
+              Link público, sem login, com a etapa atual e as fotos marcadas como &quot;Mostrar ao cliente&quot;.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PortalLink
+              url={`${publicEnv().NEXT_PUBLIC_APP_URL}/p/os/${os.public_token}`}
+              whatsapp={cliente.whatsapp}
+              numero={numeroOs(os.numero)}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Relato e previsão</CardTitle>
@@ -288,6 +316,47 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
             ) : (
               <p className="text-sm text-muted-foreground">Nenhuma foto do processo ainda.</p>
             )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {etapas?.length ? (
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+            <CardTitle className="text-base">Chão de fábrica</CardTitle>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/producao">Abrir Kanban</Link>
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto rounded-md border">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 text-left">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">Etapa</th>
+                    <th className="px-3 py-2 font-medium">Operador</th>
+                    <th className="px-3 py-2 font-medium">Início</th>
+                    <th className="px-3 py-2 text-right font-medium">Tempo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {etapas.map((e) => (
+                    <tr key={e.id} className="border-t">
+                      <td className="px-3 py-2">
+                        {ETAPA_LABEL[e.etapa as Etapa]}
+                        {e.retrabalho ? <span className="ml-2 text-xs text-amber-700 dark:text-amber-300">retrabalho</span> : null}
+                        {e.observacao ? <div className="text-xs text-muted-foreground">{e.observacao}</div> : null}
+                      </td>
+                      <td className="px-3 py-2">{e.operador_id ? (nomes.get(e.operador_id) ?? "—") : "—"}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">{dataBr(e.iniciada_em, true)}</td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
+                        {e.finalizada_em ? `${Number(e.duracao_min).toLocaleString("pt-BR")} min` : "em andamento"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </CardContent>
         </Card>
       ) : null}
