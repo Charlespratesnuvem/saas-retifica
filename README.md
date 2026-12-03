@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gestão de Retífica
 
-## Getting Started
+SaaS multi-tenant para retíficas de motores: da captação do lead ao pós-venda. Regras do projeto em [CLAUDE.md](CLAUDE.md); plano e especificações em [docs/](docs/plano-geral.md).
 
-First, run the development server:
+## Rodando localmente
+
+Requer Node 22 e Docker.
 
 ```bash
+npm install
+npx supabase start          # Postgres, Auth e API locais, já com as migrações
+cp .env.example .env.local  # preencha com os valores de `npx supabase status`
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Verificações
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Comando | O que faz |
+| --- | --- |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript sem emitir arquivos |
+| `npm run build` | Build de produção |
+| `npm run test:db` | Testes pgTAP de RLS e regras do banco (Supabase local) |
+| `npm run test:db:local` | Os mesmos testes num Postgres comum, sem Docker |
+| `npm run test:e2e` | Fluxo completo no navegador (app e Supabase rodando) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+O CI roda tudo isso a cada pull request.
 
-## Learn More
+## Deploy
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Produção na VPS Hostinger em Docker. Passo a passo em [infra/README.md](infra/README.md).

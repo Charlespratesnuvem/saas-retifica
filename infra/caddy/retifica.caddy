@@ -1,0 +1,14 @@
+# Trechos para o Caddyfile da VPS. Revisar antes de aplicar.
+# O Caddy precisa estar na mesma rede Docker "web" que os containers.
+
+app.autoprates.com.br {
+	encode zstd gzip
+	reverse_proxy retifica-app:3000
+}
+
+# API do Supabase self-hosted (Kong). O painel Studio NÃO é exposto aqui;
+# acesse-o por túnel SSH quando precisar.
+supabase.autoprates.com.br {
+	encode zstd gzip
+	reverse_proxy supabase-kong:8000
+}
