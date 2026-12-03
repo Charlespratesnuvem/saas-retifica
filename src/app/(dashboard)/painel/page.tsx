@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireEmpresa } from "@/lib/auth";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AvisoPermissao } from "./aviso-permissao";
@@ -24,8 +25,12 @@ export default function PainelPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Clientes e motores</CardTitle>
-            <CardDescription>Chega na Fase 1.</CardDescription>
+            <CardTitle className="text-base">
+              <Link href="/clientes" className="hover:underline">
+                Clientes e motores
+              </Link>
+            </CardTitle>
+            <CardDescription>Cadastro de clientes, contatos e motores, com busca por nome, documento ou telefone.</CardDescription>
           </CardHeader>
         </Card>
         <Card>

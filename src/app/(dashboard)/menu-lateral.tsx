@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, LayoutDashboard, Users } from "lucide-react";
+import { Building2, Cog, Contact, LayoutDashboard, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITENS = [
   { href: "/painel", label: "Painel", icon: LayoutDashboard },
+  { href: "/clientes", label: "Clientes", icon: Contact },
+  { href: "/configuracoes/motores", label: "Modelos de motor", icon: Cog },
   { href: "/configuracoes/empresa", label: "Empresa", icon: Building2 },
   { href: "/configuracoes/usuarios", label: "Usuários", icon: Users },
 ] as const;
