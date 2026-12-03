@@ -13,6 +13,7 @@ import { podeCadastrar } from "../permissoes";
 import { AtivoClienteButton } from "./ativo-button";
 import { Contatos } from "./contatos";
 import { Motores } from "./motores";
+import { OrdensDoCliente } from "./ordens";
 
 export const metadata: Metadata = { title: "Cliente" };
 
@@ -109,11 +110,10 @@ export default async function ClientePage(props: PageProps<"/clientes/[id]">) {
       {aba === "contatos" ? <Contatos clienteId={c.id} podeEditar={pode} /> : null}
       {aba === "motores" ? <Motores clienteId={c.id} podeEditar={pode} /> : null}
       {aba === "os" ? (
-        <Card>
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            As ordens de serviço deste cliente aparecerão aqui.
-          </CardContent>
-        </Card>
+        <OrdensDoCliente
+          clienteId={c.id}
+          podeAbrir={c.ativo && ctx.papel !== null && ["owner", "admin", "atendente", "tecnico"].includes(ctx.papel)}
+        />
       ) : null}
     </div>
   );
