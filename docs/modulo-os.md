@@ -1,6 +1,6 @@
 # Módulo: Ordem de Serviço, recepção e chão de fábrica (Fase 1)
 
-Entregas: **1b** (implementado) OS, recepção com checklist e fotos, fluxo de situação e histórico; **1c** (implementado) Análise Dimensional e Diagnóstico com PDF; **1d** Kanban de chão de fábrica com tempos por operador e portal do cliente.
+Entregas: **1b** (implementado) OS, recepção com checklist e fotos, fluxo de situação e histórico; **1c** (implementado) Análise Dimensional e Diagnóstico com PDF; **1d** (implementado) Kanban de chão de fábrica com tempos por operador e portal do cliente.
 
 A OS nasce na recepção com fotos obrigatórias, recebe a Análise Dimensional e Diagnóstico, percorre as 7 etapas do chão de fábrica com operador e tempo registrados e é acompanhada pelo cliente num link público.
 
@@ -18,7 +18,7 @@ A OS nasce na recepção com fotos obrigatórias, recebe a Análise Dimensional 
 | `os_fotos` | os_id, etapa, storage_path, legenda, visivel_portal, enviada_por | Bucket privado `os-fotos`, caminho `{tenant_id}/os/{os_id}/{arquivo}` conferido no banco e no Storage. Fotos da recepção não podem ser apagadas depois de concluída |
 | `os_historico` | os_id, de, para, observacao, user_id | Linha do tempo gravada por `criar_os` e `avancar_os` |
 | `os_itens` (Fase 2) | tipo (servico, peca), descricao, quantidade, valor_unitario, origem_peca (retifica, cliente), produto_id | `check`: peça do cliente tem valor 0 e sem produto |
-| `os_etapas` | os_id, etapa, operador_id, iniciada_em, finalizada_em, duracao_min, observacao | Uma linha por passagem |
+| `os_etapas` | os_id, etapa, operador_id, iniciada_em, finalizada_em, duracao_min (gerada), retrabalho, observacao | Uma linha por passagem, aberta e fechada pelo gatilho `os_registrar_etapa` sempre que `etapa_atual` muda; só uma aberta por OS |
 
 ## Regras da 1b
 
@@ -45,11 +45,23 @@ A OS nasce na recepção com fotos obrigatórias, recebe a Análise Dimensional 
 
 ## Kanban de chão de fábrica
 
-`Desmontagem` → `Lavagem Química` → `Análise Dimensional` → `Usinagem` → `Montagem` → `Controle de Qualidade` → `Pronto / Expedição`. Arrastar fecha a etapa atual e abre a próxima; voltar conta como retrabalho interno.
+`Desmontagem` → `Lavagem Química` → `Análise Dimensional` → `Usinagem` → `Montagem` → `Controle de Qualidade` → `Pronto / Expedição`. Arrastar (ou usar as setas) chama `mover_etapa`, que fecha a etapa atual e abre a próxima; voltar conta como retrabalho.
+
+* Em análise: só entre desmontagem, lavagem e Análise Dimensional.
+* Aguardando aprovação: parada em Análise Dimensional.
+* Aprovada: ir para usinagem inicia a execução.
+* Em execução: entre usinagem, montagem e controle de qualidade; ir para expedição marca a OS como pronta.
+* Pronta: voltar da expedição reabre a execução.
+* `assumir_etapa` troca o operador da etapa aberta para quem clicou.
+* `/producao/relatorio`: `relatorio_tempos(inicio, fim)` soma passagens, retrabalhos, tempo total e médio por operador e etapa.
 
 ## Portal do cliente
 
 `src/app/p/os/[token]`: etapa atual, linha do tempo e fotos liberadas por URLs assinadas de 1 hora. Atualiza a cada 60 segundos.
+
+* `portal_os(token)` (liberada ao papel anônimo) devolve só número, situação, etapas, primeiro nome do cliente, motor, contato da empresa e fotos com `visivel_portal`. OS cancelada não aparece.
+* As URLs das fotos são assinadas no servidor com a chave de serviço; a página não é indexada e não envia referer.
+* Na OS: link para copiar e botão para enviar pelo WhatsApp do cliente.
 
 ## Telas
 
@@ -57,8 +69,8 @@ A OS nasce na recepção com fotos obrigatórias, recebe a Análise Dimensional 
 
 ## Pronto quando
 
-- [ ] Uma OS de teste vai da recepção até `entregue` pelas 7 etapas
+- [x] Uma OS de teste vai da recepção até `entregue` pelas 7 etapas
 - [x] Sem as fotos mínimas a OS não avança
-- [ ] Relatório de tempos por operador e etapa
+- [x] Relatório de tempos por operador e etapa
 - [x] PDF da Análise Dimensional e Diagnóstico com medidas, tolerâncias e resultado
-- [ ] Portal funciona sem login e não mostra fotos não liberadas
+- [x] Portal funciona sem login e não mostra fotos não liberadas

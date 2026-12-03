@@ -26,4 +26,4 @@ Versão completa e comentada: documento "SaaS Retífica: plano geral e especific
 
 * [Empresas, login e usuários](modulo-tenants-auth.md) — implementado na Fase 0
 * [Clientes e motores](modulo-clientes.md) — implementado na Fase 1a
-* [Ordem de Serviço](modulo-os.md) — Fase 1 (1b e 1c implementados)
+* [Ordem de Serviço](modulo-os.md) — Fase 1 completa (1b, 1c e 1d)
