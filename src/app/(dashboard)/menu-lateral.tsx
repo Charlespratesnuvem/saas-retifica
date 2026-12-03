@@ -1,0 +1,37 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Building2, LayoutDashboard, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const ITENS = [
+  { href: "/painel", label: "Painel", icon: LayoutDashboard },
+  { href: "/configuracoes/empresa", label: "Empresa", icon: Building2 },
+  { href: "/configuracoes/usuarios", label: "Usuários", icon: Users },
+] as const;
+
+export function MenuLateral() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Menu principal" className="grid gap-1 p-2">
+      {ITENS.map(({ href, label, icon: Icon }) => {
+        const ativo = pathname === href || pathname.startsWith(`${href}/`);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={ativo ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent",
+              ativo && "bg-accent font-medium",
+            )}
+          >
+            <Icon aria-hidden className="size-4" />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
