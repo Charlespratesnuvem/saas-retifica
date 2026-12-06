@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,12 +11,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FormField } from "@/components/form-field";
 import { tratarResultado } from "@/lib/form";
-import {
-  COMBUSTIVEIS,
-  COMBUSTIVEL_LABEL,
-  modeloMotorSchema,
-  type ModeloMotorInput,
-} from "@/lib/validation/clientes";
+import { COMBUSTIVEIS, COMBUSTIVEL_LABEL, modeloMotorSchema, type ModeloMotorInput } from "@/lib/validation/clientes";
 import { definirModeloAtivo, salvarModeloMotor } from "./actions";
 
 export type ModeloLinha = { id: string; ativo: boolean; valores: ModeloMotorInput };
@@ -121,25 +117,40 @@ export function ModeloItem({ modelo, podeEditar }: { modelo: ModeloLinha; podeEd
         </div>
         <div className="text-muted-foreground">{detalhes.join(" · ") || "Sem detalhes"}</div>
       </div>
-      {podeEditar ? (
-        <div className="flex gap-1">
-          <Button variant="ghost" size="sm" onClick={() => setEditando(true)} aria-label={`Editar ${v.fabricante} ${v.modelo}`}>
-            Editar
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={pendente}
-            onClick={() =>
-              startTransition(
-                async () => void tratarResultado(await definirModeloAtivo({ id: modelo.id, ativo: !modelo.ativo })),
-              )
-            }
+      <div className="flex gap-1">
+        <Button asChild variant="ghost" size="sm">
+          <Link
+            href={`/configuracoes/motores/${modelo.id}`}
+            aria-label={`Ficha técnica de ${v.fabricante} ${v.modelo}`}
           >
-            {modelo.ativo ? "Desativar" : "Reativar"}
-          </Button>
-        </div>
-      ) : null}
+            Ficha técnica
+          </Link>
+        </Button>
+        {podeEditar ? (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setEditando(true)}
+              aria-label={`Editar ${v.fabricante} ${v.modelo}`}
+            >
+              Editar
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={pendente}
+              onClick={() =>
+                startTransition(
+                  async () => void tratarResultado(await definirModeloAtivo({ id: modelo.id, ativo: !modelo.ativo })),
+                )
+              }
+            >
+              {modelo.ativo ? "Desativar" : "Reativar"}
+            </Button>
+          </>
+        ) : null}
+      </div>
     </li>
   );
 }
