@@ -40,7 +40,7 @@ U=$(grep '^NEXT_PUBLIC_APP_URL=' /opt/retifica/app/.env | cut -d= -f2-)
 S=$(grep '^NEXT_PUBLIC_SUPABASE_URL=' /opt/retifica/app/.env | cut -d= -f2-)
 A=$(grep '^NEXT_PUBLIC_SUPABASE_ANON_KEY=' /opt/retifica/app/.env | cut -d= -f2-)
 IMG=ghcr.io/charlespratesnuvem/saas-retifica
-docker tag $IMG:latest $IMG:antes-fase1
+docker tag $IMG:latest $IMG:antes-$TS  # versão anterior, para voltar se precisar
 docker build -q --build-arg NEXT_PUBLIC_APP_URL=$U --build-arg NEXT_PUBLIC_SUPABASE_URL=$S --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=$A -t $IMG:latest $DST
 echo "== subindo"
 cd /opt/retifica/app && docker compose up -d
