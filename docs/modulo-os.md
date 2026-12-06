@@ -17,7 +17,7 @@ A OS nasce na recepção com fotos obrigatórias, recebe a Análise Dimensional 
 | `os_checklist_itens` | os_id, ordem, item, recebido (nulo = não conferido), estado, observacao | Itens do cliente: não entram em estoque nem em nota. Editável só na recepção |
 | `os_fotos` | os_id, etapa, storage_path, legenda, visivel_portal, enviada_por | Bucket privado `os-fotos`, caminho `{tenant_id}/os/{os_id}/{arquivo}` conferido no banco e no Storage. Fotos da recepção não podem ser apagadas depois de concluída |
 | `os_historico` | os_id, de, para, observacao, user_id | Linha do tempo gravada por `criar_os` e `avancar_os` |
-| `os_itens` (Fase 2) | tipo (servico, peca), descricao, quantidade, valor_unitario, origem_peca (retifica, cliente), produto_id | `check`: peça do cliente tem valor 0 e sem produto |
+| `os_itens` (Fase 2) | tipo (servico, peca), servico_id, descricao, quantidade, valor_unitario, origem_peca (retifica, cliente), valor_total | Peça do cliente tem valor 0. Detalhes em [modulo-vendas.md](modulo-vendas.md) |
 | `os_etapas` | os_id, etapa, operador_id, iniciada_em, finalizada_em, duracao_min (gerada), retrabalho, observacao | Uma linha por passagem, aberta e fechada pelo gatilho `os_registrar_etapa` sempre que `etapa_atual` muda; só uma aberta por OS |
 
 ## Regras da 1b

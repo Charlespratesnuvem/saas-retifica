@@ -2,7 +2,7 @@
 // Diagnóstico com cálculo de resultado, PDF e o restante do fluxo da OS
 // até a entrega.
 import { chromium } from "playwright";
-import { criarConta } from "./_conta.mjs";
+import { criarConta, incluirItem } from "./_conta.mjs";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
 const SHOTS = process.env.E2E_SCREENSHOTS;
@@ -123,6 +123,7 @@ const toast = (p, t) => p.getByText(t, { exact: true }).first().waitFor();
 
   // Fluxo até a entrega
   await abrir(p, urlOs.replace(BASE, ''));
+  await incluirItem(p, { descricao: 'Retífica completa', valor: '2500' });
   for (const [botao, situacao] of [
     ['Enviar para aprovação', 'Aguardando aprovação'],
     ['Registrar aprovação', 'Aprovada'],
