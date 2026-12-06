@@ -13,6 +13,8 @@ const sfx = Date.now();
 const dono = { nome: 'Vera Vendas', email: `vera${sfx}@teste.com`, senha: 'senhaForte123' };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const fotos = (n) => Array.from({ length: n }, (_, i) => ({ name: `f${i}.png`, mimeType: 'image/png', buffer: PNG }));
+// Moeda formatada usa espaço não separável depois de R$.
+const reais = (v) => new RegExp('R\\$\\s' + v.replace(/\./g, '\\.'));
 const local = (url) => url.replace(/^https?:\/\/[^/]+/, BASE);
 
 async function abrir(p, caminho) { await p.goto(BASE + caminho); await p.waitForLoadState('networkidle'); }
@@ -49,7 +51,7 @@ async function semLaudo(p, onde) {
   await p.fill('#servico-novo-preco_oficina', '1000');
   await p.getByRole('button', { name: 'Cadastrar serviço' }).click();
   await toast(p, 'Serviço cadastrado.');
-  await p.getByRole('row', { name: /Retífica de cabeçote completa/ }).getByText('R$ 1.000,00').waitFor();
+  await p.locator('tr', { hasText: 'Retífica de cabeçote completa' }).getByText(reais('1.000,00')).waitFor();
   step('serviço com preço de cliente final e de oficina parceira');
 
   // Links de captação
@@ -140,7 +142,7 @@ async function semLaudo(p, onde) {
   await p.fill('#orc-prazo', '10');
   await p.getByRole('button', { name: 'Salvar condições' }).click();
   await toast(p, 'Condições do orçamento salvas.');
-  await p.getByTestId('total-orcamento').filter({ hasText: 'R$ 1.300,00' }).waitFor();
+  await p.getByTestId('total-orcamento').filter({ hasText: reais('1.300,00') }).waitFor();
   await p.getByText('fornecida pelo cliente').waitFor();
   step('orçamento: 1.000 (oficina) + 350 (peça) − 50 = R$ 1.300,00; pistões do cliente sem valor');
 
@@ -171,7 +173,7 @@ async function semLaudo(p, onde) {
   // Cliente aprova pelo link, sem login
   await anon.goto(local(linkOrc)); await anon.waitForLoadState('networkidle');
   await anon.getByRole('heading', { name: 'Orçamento do seu motor, Zé' }).waitFor();
-  await anon.getByTestId('total-publico').filter({ hasText: 'R$ 1.300,00' }).waitFor();
+  await anon.getByTestId('total-publico').filter({ hasText: reais('1.300,00') }).waitFor();
   await anon.getByRole('region', { name: 'Peças que você trouxe (sem cobrança)' }).getByText('Pistões').waitFor();
   await anon.getByText('Cabeçote empenado').waitFor();
   await semLaudo(anon, 'orçamento público');
@@ -196,9 +198,9 @@ async function semLaudo(p, onde) {
 
   // Funil e indicadores
   await abrir(p, '/vendas');
-  await cartao(p, 'Aprovado', 'Zé da Oficina').getByText('R$ 1.300,00').waitFor();
+  await cartao(p, 'Aprovado', 'Zé da Oficina').getByText(reais('1.300,00')).waitFor();
   await p.getByTestId('ind-Aprovados').filter({ hasText: /^1$/ }).waitFor();
-  await p.getByTestId('ind-Valor aprovado').filter({ hasText: 'R$ 1.300,00' }).waitFor();
+  await p.getByTestId('ind-Valor aprovado').filter({ hasText: reais('1.300,00') }).waitFor();
   step('funil mostra o lead aprovado e os indicadores do mês');
 
   // Perda com motivo e reabertura
