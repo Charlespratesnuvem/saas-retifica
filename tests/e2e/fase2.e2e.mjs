@@ -95,8 +95,8 @@ async function semLaudo(p, onde) {
   await p.getByRole('link', { name: 'Zé da Oficina' }).click();
   await p.waitForURL(/\/vendas\/leads\/[0-9a-f-]{36}$/); await p.waitForLoadState('networkidle');
   const urlLead = p.url();
-  await p.locator('dd', { hasText: 'diesel-dez' }).waitFor();
-  await p.locator('dd', { hasText: 'instagram' }).waitFor();
+  await p.locator('dd').getByText('diesel-dez', { exact: true }).waitFor();
+  await p.locator('dd').getByText('instagram', { exact: true }).waitFor();
   await p.getByRole('link', { name: 'Cadastrar cliente' }).click();
   await p.waitForURL(/\/clientes\/novo\?lead=/); await p.waitForLoadState('networkidle');
   if ((await p.inputValue('#nome')) !== 'Zé da Oficina') throw new Error('nome não veio do lead');
