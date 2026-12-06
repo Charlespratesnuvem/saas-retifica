@@ -95,7 +95,7 @@ const toast = (p, t) => p.getByText(t, { exact: true }).first().waitFor();
   }
   await p.getByText('Etapa atual: Desmontagem').waitFor();
   await p.setInputFiles('input[type=file]', fotos(1));
-  await p.getByText('Desmontagem', { exact: true }).last().waitFor({ timeout: 30000 });
+  await p.getByText('Nenhuma foto do processo ainda.').waitFor({ state: 'detached', timeout: 30000 });
   await p.getByLabel('Mostrar ao cliente').last().check();
   await toast(p, 'Foto liberada para o cliente.');
   await shot(p, '02-em-analise');
