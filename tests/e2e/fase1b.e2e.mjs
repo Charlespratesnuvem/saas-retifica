@@ -1,6 +1,7 @@
 // Teste ponta a ponta da Fase 1b: abertura da OS, conferência e fotos da
 // recepção (com upload real ao Storage), travas do fluxo e cancelamento. Requer o app rodando e o Supabase local com Storage.
 import { chromium } from "playwright";
+import { criarConta } from "./_conta.mjs";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
 const SHOTS = process.env.E2E_SCREENSHOTS;
@@ -21,10 +22,7 @@ const toast = (p, t) => p.getByText(t, { exact: true }).first().waitFor();
   const erros = [];
   p.on('pageerror', (e) => erros.push(e.message));
 
-  await abrir(p, '/cadastro');
-  await p.fill('#nome', dono.nome); await p.fill('#email', dono.email); await p.fill('#senha', dono.senha);
-  await p.click('button[type=submit]');
-  await p.waitForURL('**/onboarding'); await p.waitForLoadState('networkidle');
+  await criarConta(p, BASE, dono);
   await p.fill('#nome_fantasia', 'Retífica OS'); await p.click('button[type=submit]');
   await p.waitForURL('**/painel');
 
