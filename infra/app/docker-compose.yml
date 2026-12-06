@@ -1,0 +1,16 @@
+# App Next.js na VPS. O Caddy (já existente) faz o HTTPS e encaminha
+# app.autoprates.com.br para o serviço "retifica-app" na rede "web".
+# Uso na VPS, dentro de /opt/retifica/app:
+#   docker compose pull && docker compose up -d
+services:
+  retifica-app:
+    image: ghcr.io/charlespratesnuvem/saas-retifica:${APP_TAG:-latest}
+    container_name: retifica-app
+    restart: unless-stopped
+    env_file: .env
+    networks: [web]
+    mem_limit: 768m
+
+networks:
+  web:
+    external: true

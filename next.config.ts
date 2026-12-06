@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Gera .next/standalone para a imagem Docker da VPS.
+  output: "standalone",
+  // Cache Components desligado: todas as telas do sistema dependem da sessão
+  // e o cliente do Supabase lê o relógio ao iniciar, o que o modo de
+  // prerender parcial rejeita. Reavaliar quando o Supabase SSR suportar.
+  cacheComponents: false,
+  poweredByHeader: false,
   turbopack: {
     rules: {
       "*.css": {
@@ -11,6 +15,9 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async redirects() {
+    return [{ source: "/", destination: "/painel", permanent: false }];
   },
 };
 
