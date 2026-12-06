@@ -1,7 +1,7 @@
 // Teste ponta a ponta da Fase 1d: Kanban de chão de fábrica (regras, retrabalho,
 // expedição), relatório de tempos e portal público do cliente.
 import { chromium } from "playwright";
-import { criarConta } from "./_conta.mjs";
+import { criarConta, incluirItem } from "./_conta.mjs";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
 const SHOTS = process.env.E2E_SCREENSHOTS;
@@ -114,6 +114,7 @@ async function avancar(p, destino) {
   await p.getByRole('button', { name: 'Concluir análise' }).click();
   await toast(p, 'Análise concluída.');
   await abrir(p, urlOs.replace(BASE, ''));
+  await incluirItem(p, { descricao: 'Retífica completa', valor: '2500' });
   await p.getByRole('button', { name: 'Enviar para aprovação' }).click();
   await p.getByText('Aguardando aprovação', { exact: true }).first().waitFor();
   await p.getByRole('button', { name: 'Registrar aprovação' }).click();

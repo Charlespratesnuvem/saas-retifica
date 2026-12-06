@@ -22,3 +22,18 @@ export async function criarConta(p, base, dono) {
   }
   await p.waitForURL('**/onboarding'); await p.waitForLoadState('networkidle');
 }
+
+// Inclui um item no orçamento da OS aberta na página (Fase 2 exige itens para enviar à aprovação).
+export async function incluirItem(p, { descricao, valor, quantidade = '1', peca = null }) {
+  const form = p.getByRole('form', { name: 'Incluir item no orçamento' });
+  if (peca) {
+    await form.getByLabel('Peça', { exact: true }).check();
+    await form.getByLabel(peca === 'cliente' ? 'Do cliente (sem cobrança)' : 'Da retífica (cobrada)').check();
+  }
+  await form.getByLabel('Descrição').fill(descricao);
+  await form.getByLabel('Qtd.').fill(quantidade);
+  if (valor !== undefined) await form.getByLabel('Valor unit. (R$)').fill(valor);
+  await form.getByRole('button', { name: 'Incluir' }).click();
+  await p.getByRole('button', { name: `Remover ${descricao}` }).waitFor();
+  await p.waitForLoadState('networkidle');
+}

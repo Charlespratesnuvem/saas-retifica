@@ -66,6 +66,7 @@ insert into public.analise_medicoes (analise_id, tolerancia_id, posicao, leitura
   select pg_temp.v('an'), id, 1, array[0.01] from public.tolerancias where medida = 'Altura';
 update public.analises_dimensionais set diagnostico = 'Motor em bom estado geral.';
 select public.concluir_analise(pg_temp.v('an'));
+insert into public.os_itens (os_id, tipo, descricao, valor_unitario) values (pg_temp.v('os'), 'servico', 'Retífica completa', 1000);
 select public.avancar_os(pg_temp.v('os'), 'aguardando_aprovacao');
 select public.avancar_os(pg_temp.v('os'), 'aprovada');
 

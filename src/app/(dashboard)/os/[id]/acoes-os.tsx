@@ -15,12 +15,14 @@ export function AcoesOs({
   podeAprovarCancelarEntregar,
   recepcaoPronta,
   analiseConcluida,
+  temOrcamento = true,
 }: {
   osId: string;
   status: StatusOs;
   podeAprovarCancelarEntregar: boolean;
   recepcaoPronta: boolean;
   analiseConcluida: boolean;
+  temOrcamento?: boolean;
 }) {
   const [pendente, startTransition] = useTransition();
   const [cancelando, setCancelando] = useState(false);
@@ -69,7 +71,7 @@ export function AcoesOs({
         const voltar = status === "aguardando_aprovacao" && para === "em_analise";
         const bloqueado =
           (status === "recebida" && para === "em_analise" && !recepcaoPronta) ||
-          (para === "aguardando_aprovacao" && !analiseConcluida);
+          (para === "aguardando_aprovacao" && (!analiseConcluida || !temOrcamento));
         return (
           <Button
             key={para}
@@ -79,7 +81,9 @@ export function AcoesOs({
               bloqueado
                 ? para === "em_analise"
                   ? "Faça a conferência e as fotos mínimas da recepção"
-                  : "Conclua a Análise Dimensional e Diagnóstico"
+                  : !analiseConcluida
+                    ? "Conclua a Análise Dimensional e Diagnóstico"
+                    : "Inclua os serviços e peças do orçamento"
                 : undefined
             }
             onClick={() => avancar(para)}
