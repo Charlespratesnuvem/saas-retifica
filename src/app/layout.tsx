@@ -12,7 +12,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="pt-BR" className="h-full">
       <body className="min-h-full flex flex-col">
         {children}
-        <Toaster richColors position="top-right" />
+        {/* Embaixo para não cobrir os botões de ação do topo das telas (ex.: situação da OS). */}
+        <Toaster richColors position="bottom-right" />
       </body>
     </html>
   );
