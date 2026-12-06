@@ -116,6 +116,7 @@ insert into t select 'conv', public.criar_convite('at@a.com', 'atendente');
 select pg_temp.login('00000000-0000-0000-0000-0000000000a4', 'at@a.com');
 select public.aceitar_convite((select valor from t where chave = 'conv'));
 select throws_ok($$ select public.reabrir_analise(pg_temp.v('analise')) $$, '42501', null, 'atendente não reabre análise');
+insert into public.os_itens (os_id, tipo, descricao, valor_unitario) values (pg_temp.v('os'), 'servico', 'Retífica completa', 1000);
 select lives_ok($$ select public.avancar_os(pg_temp.v('os'), 'aguardando_aprovacao') $$,
   'com a análise concluída a OS vai para aprovação');
 
