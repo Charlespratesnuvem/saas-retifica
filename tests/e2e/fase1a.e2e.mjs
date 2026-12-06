@@ -1,6 +1,7 @@
 // Teste ponta a ponta da Fase 1a: clientes, contatos, motores e modelos de motor.
 // Requer o app rodando (E2E_BASE_URL) e o Supabase local (npx supabase start).
 import { chromium } from "playwright";
+import { criarConta } from "./_conta.mjs";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
 const SHOTS = process.env.E2E_SCREENSHOTS;
@@ -25,10 +26,7 @@ async function esperarToast(p, texto) {
   p.on('pageerror', (e) => erros.push(e.message));
 
   // Conta e empresa nova
-  await abrir(p, '/cadastro');
-  await p.fill('#nome', dono.nome); await p.fill('#email', dono.email); await p.fill('#senha', dono.senha);
-  await p.click('button[type=submit]');
-  await p.waitForURL('**/onboarding'); await p.waitForLoadState('networkidle');
+  await criarConta(p, BASE, dono);
   await p.fill('#nome_fantasia', 'Retífica Clientes');
   await p.click('button[type=submit]');
   await p.waitForURL('**/painel');
