@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, ClipboardList, Cog, Contact, Factory, LayoutDashboard, Megaphone, Tags, TrendingUp, Users } from "lucide-react";
+import { Boxes, Building2, ClipboardList, Cog, Contact, Factory, LayoutDashboard, Megaphone, Tags, TrendingUp, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITENS = [
@@ -10,6 +10,7 @@ const ITENS = [
   { href: "/vendas", label: "Vendas", icon: TrendingUp },
   { href: "/os", label: "Ordens de Serviço", icon: ClipboardList },
   { href: "/producao", label: "Chão de fábrica", icon: Factory },
+  { href: "/estoque", label: "Estoque", icon: Boxes },
   { href: "/clientes", label: "Clientes", icon: Contact },
   { href: "/configuracoes/motores", label: "Modelos de motor", icon: Cog },
   { href: "/configuracoes/servicos", label: "Serviços e preços", icon: Tags },

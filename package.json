@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:db": "supabase test db",
     "test:db:local": "./scripts/test-db-local.sh",
-    "test:e2e": "node tests/e2e/fase0.e2e.mjs && node tests/e2e/fase1a.e2e.mjs && node tests/e2e/fase1b.e2e.mjs && node tests/e2e/fase1c.e2e.mjs && node tests/e2e/fase1d.e2e.mjs && node tests/e2e/fase2.e2e.mjs"
+    "test:e2e": "node tests/e2e/fase0.e2e.mjs && node tests/e2e/fase1a.e2e.mjs && node tests/e2e/fase1b.e2e.mjs && node tests/e2e/fase1c.e2e.mjs && node tests/e2e/fase1d.e2e.mjs && node tests/e2e/fase2.e2e.mjs && node tests/e2e/fase3.e2e.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
@@ -21,6 +21,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "fast-xml-parser": "^5.12.1",
     "lucide-react": "^1.87.0",
     "next": "16.5.0",
     "react": "19.3.1",

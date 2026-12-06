@@ -28,3 +28,4 @@ Versão completa e comentada: documento "SaaS Retífica: plano geral e especific
 * [Clientes e motores](modulo-clientes.md) — implementado na Fase 1a
 * [Ordem de Serviço](modulo-os.md) — Fase 1 completa (1b, 1c e 1d)
 * [Vendas e CRM](modulo-vendas.md) — Fase 2
+* [Peças e Estoque](modulo-estoque.md) — Fase 3 (marketplaces: estrutura pronta, conexão na Fase 3b)
