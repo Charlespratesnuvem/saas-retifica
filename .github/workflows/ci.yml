@@ -76,7 +76,7 @@ jobs:
       - run: npm ci
       - name: Subir Supabase local
         run: |
-          npx supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,storage-api,supavisor,postgres-meta,mailpit
+          npx supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,supavisor,postgres-meta,mailpit
           npx supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=' | sed \
             -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/' \
             -e 's/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/' \

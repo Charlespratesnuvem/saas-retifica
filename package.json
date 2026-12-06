@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:db": "supabase test db",
     "test:db:local": "./scripts/test-db-local.sh",
-    "test:e2e": "node tests/e2e/fase0.e2e.mjs && node tests/e2e/fase1a.e2e.mjs"
+    "test:e2e": "node tests/e2e/fase0.e2e.mjs && node tests/e2e/fase1a.e2e.mjs && node tests/e2e/fase1b.e2e.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
