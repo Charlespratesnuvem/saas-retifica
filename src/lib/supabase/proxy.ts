@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { publicEnv } from "@/lib/env";
+import { publicEnv, urlPublica } from "@/lib/env";
 
 /** Rotas que não exigem login. */
 const ROTAS_PUBLICAS = [
@@ -47,18 +47,13 @@ export async function updateSession(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   if (!logado && !isPublica(pathname)) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = "";
+    const url = urlPublica("/login");
     if (pathname !== "/") url.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(url);
   }
 
   if (logado && (pathname === "/login" || pathname === "/cadastro")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/painel";
-    url.search = "";
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(urlPublica("/painel"));
   }
 
   return response;

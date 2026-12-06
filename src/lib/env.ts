@@ -17,3 +17,12 @@ export function publicEnv() {
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   });
 }
+
+/**
+ * Monta uma URL absoluta no endereço público do app. Use em redirecionamentos
+ * do servidor: atrás do proxy, request.nextUrl traz o host interno do
+ * container (ex.: 0.0.0.0:3000), que não abre no navegador.
+ */
+export function urlPublica(caminho: string) {
+  return new URL(caminho, publicEnv().NEXT_PUBLIC_APP_URL);
+}

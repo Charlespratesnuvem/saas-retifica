@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { caminhoSeguro } from "@/lib/actions";
+import { urlPublica } from "@/lib/env";
 
 const TIPOS: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change", "email"];
 
@@ -10,7 +11,7 @@ const TIPOS: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "ema
  * recuperação de senha). Aceita o fluxo com token_hash e o fluxo PKCE com code.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
   const next = caminhoSeguro(searchParams.get("next"));
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
@@ -20,11 +21,11 @@ export async function GET(request: NextRequest) {
 
   if (tokenHash && type && TIPOS.includes(type)) {
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    if (!error) return NextResponse.redirect(new URL(next, origin));
+    if (!error) return NextResponse.redirect(urlPublica(next));
   } else if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, origin));
+    if (!error) return NextResponse.redirect(urlPublica(next));
   }
 
-  return NextResponse.redirect(new URL("/login?erro=link-invalido", origin));
+  return NextResponse.redirect(urlPublica("/login?erro=link-invalido"));
 }

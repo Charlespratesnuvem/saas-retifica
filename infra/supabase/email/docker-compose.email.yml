@@ -1,0 +1,30 @@
+# Override do Supabase self-hosted: e-mails do Auth pelo Resend, em português.
+# Copiado para /opt/supabase/docker e incluído no COMPOSE_FILE do .env.
+# O SMTP (host, porta, usuário, senha, remetente) vem do .env do Supabase.
+services:
+  auth:
+    environment:
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://mail-templates/confirmacao.html
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://mail-templates/recuperacao.html
+      GOTRUE_MAILER_TEMPLATES_INVITE: http://mail-templates/convite.html
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://mail-templates/link-acesso.html
+      GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGE: http://mail-templates/troca-email.html
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: "Confirme seu cadastro"
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: "Crie uma nova senha"
+      GOTRUE_MAILER_SUBJECTS_INVITE: "Você foi convidado"
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: "Seu link de acesso"
+      GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGE: "Confirme a troca de e-mail"
+      GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED: "true"
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: "100"
+    depends_on:
+      mail-templates:
+        condition: service_started
+
+  # Serve os modelos só na rede interna do Supabase (o GoTrue busca por HTTP).
+  mail-templates:
+    container_name: supabase-mail-templates
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    mem_limit: 32m
+    volumes:
+      - ./volumes/mail-templates:/usr/share/nginx/html:ro
