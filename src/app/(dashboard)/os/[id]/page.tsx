@@ -15,7 +15,8 @@ import {
   type Etapa,
   type StatusOs,
 } from "@/lib/os";
-import { formatarDocumento, formatarPlaca } from "@/lib/validation/clientes";
+import { formatarDocumento, formatarPlaca, type TipoCliente } from "@/lib/validation/clientes";
+import { ETAPA_LEAD_LABEL, type EtapaLead } from "@/lib/vendas";
 import { uuidSchema } from "@/lib/validation/schemas";
 import { publicEnv } from "@/lib/env";
 import { AcoesOs } from "./acoes-os";
@@ -23,6 +24,8 @@ import { PortalLink } from "./portal-link";
 import { ChecklistRecepcao, type ItemChecklist } from "./checklist";
 import { DadosOsForm } from "./dados-form";
 import { EnviarFoto, FotoCard, type Foto } from "./fotos";
+import { Orcamento, type LinhaItem, type ServicoCatalogo } from "./orcamento";
+import { SituacaoOrcamento } from "./situacao-orcamento";
 
 export const metadata: Metadata = { title: "Ordem de Serviço" };
 
@@ -39,15 +42,26 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     .select(
       `id, numero, tipo, status, etapa_atual, relato_cliente, km_motor, fotos_minimas, data_entrada,
        previsao_entrega, data_entrega, motivo_cancelamento, public_token,
-       clientes(id, nome, cpf_cnpj, whatsapp, telefone),
+       orcamento_desconto, orcamento_prazo_dias, orcamento_validade, orcamento_condicoes, orcamento_token,
+       orcamento_enviado_em, orcamento_aprovado_em, orcamento_aprovacao, orcamento_recusado_em, orcamento_recusa_motivo,
+       clientes(id, nome, cpf_cnpj, whatsapp, telefone, tipo),
        motores(id, descricao, numero_motor, placa, modelos_motor(fabricante, modelo))`,
     )
     .eq("id", id)
     .maybeSingle();
   if (!os) notFound();
 
-  const [{ data: itens }, { data: fotosDb }, { data: historico }, { data: analise }, { data: etapas }, { data: equipe }] =
-    await Promise.all([
+  const [
+    { data: itens },
+    { data: fotosDb },
+    { data: historico },
+    { data: analise },
+    { data: etapas },
+    { data: equipe },
+    { data: itensOrc },
+    { data: servicosCat },
+    { data: lead },
+  ] = await Promise.all([
     supabase
       .from("os_checklist_itens")
       .select("id, item, recebido, estado, observacao")
@@ -70,6 +84,17 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
       .eq("os_id", id)
       .order("iniciada_em"),
     supabase.rpc("nomes_equipe"),
+    supabase
+      .from("os_itens")
+      .select("id, tipo, descricao, quantidade, unidade, valor_unitario, valor_total, origem_peca")
+      .eq("os_id", id)
+      .order("ordem"),
+    supabase
+      .from("servicos")
+      .select("id, descricao, unidade, preco, preco_oficina, preco_frotista")
+      .eq("ativo", true)
+      .order("descricao"),
+    supabase.from("leads").select("id, etapa").eq("os_id", id).maybeSingle(),
   ]);
   const nomes = new Map(((equipe ?? []) as { user_id: string; nome: string }[]).map((e) => [e.user_id, e.nome]));
 
@@ -93,6 +118,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     cpf_cnpj: string;
     whatsapp: string | null;
     telefone: string | null;
+    tipo: TipoCliente;
   };
   const motor = os.motores as unknown as {
     id: string;
@@ -108,6 +134,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
   const operador = ctx.papel !== null && PAPEIS_OS.includes(ctx.papel);
   const aberta = status !== "entregue" && status !== "cancelada";
   const naRecepcao = status === "recebida";
+  const orcamentoEditavel = status === "recebida" || status === "em_analise";
   const fotosRecepcao = fotos.filter((f) => f.etapa === "recepcao");
   const outrasFotos = fotos.filter((f) => f.etapa !== "recepcao");
   const pendentes = (itens ?? []).filter((i) => i.recebido === null).length;
@@ -142,6 +169,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
             podeAprovarCancelarEntregar={ctx.papel !== "tecnico"}
             recepcaoPronta={fotosRecepcao.length >= os.fotos_minimas && pendentes === 0}
             analiseConcluida={os.tipo === "garantia" || analise?.status === "concluida"}
+            temOrcamento={os.tipo === "garantia" || (itensOrc ?? []).length > 0}
           />
         ) : null}
       </div>
@@ -294,6 +322,62 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
               ) : null}
             </div>
           </CardHeader>
+        </Card>
+      ) : null}
+
+      {status !== "cancelada" || (itensOrc ?? []).length ? (
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 space-y-0">
+            <div className="grid gap-1.5">
+              <CardTitle className="text-base">Orçamento</CardTitle>
+              <CardDescription>
+                {orcamentoEditavel
+                  ? "Serviços e peças que vão para o cliente aprovar. Preço sugerido pela tabela do perfil do cliente."
+                  : "Travado. Para revisar, volte a OS para análise."}
+              </CardDescription>
+            </div>
+            {lead ? (
+              <Link href={`/vendas/leads/${lead.id}`} className="text-sm text-muted-foreground hover:underline">
+                Funil: {ETAPA_LEAD_LABEL[lead.etapa as EtapaLead]}
+              </Link>
+            ) : null}
+          </CardHeader>
+          <CardContent className="grid gap-5">
+            <SituacaoOrcamento
+              status={status}
+              numero={numeroOs(os.numero)}
+              whatsapp={cliente.whatsapp}
+              url={os.orcamento_token ? `${publicEnv().NEXT_PUBLIC_APP_URL}/p/orcamento/${os.orcamento_token}` : null}
+              enviadoEm={os.orcamento_enviado_em}
+              aprovadoEm={os.orcamento_aprovado_em}
+              aprovacao={os.orcamento_aprovacao as { canal: string; nome?: string; ip?: string } | null}
+              recusadoEm={os.orcamento_recusado_em}
+              recusaMotivo={os.orcamento_recusa_motivo}
+            />
+            <Orcamento
+              osId={os.id}
+              itens={(itensOrc ?? []).map((i) => ({
+                ...i,
+                quantidade: Number(i.quantidade),
+                valor_unitario: Number(i.valor_unitario),
+                valor_total: Number(i.valor_total),
+              })) as LinhaItem[]}
+              servicos={(servicosCat ?? []).map((s) => ({
+                ...s,
+                preco: s.preco === null ? null : Number(s.preco),
+                preco_oficina: s.preco_oficina === null ? null : Number(s.preco_oficina),
+                preco_frotista: s.preco_frotista === null ? null : Number(s.preco_frotista),
+              })) as ServicoCatalogo[]}
+              tipoCliente={cliente.tipo}
+              dados={{
+                desconto: Number(os.orcamento_desconto ?? 0),
+                prazo_dias: os.orcamento_prazo_dias,
+                validade: os.orcamento_validade,
+                condicoes: os.orcamento_condicoes,
+              }}
+              podeEditar={operador && orcamentoEditavel}
+            />
+          </CardContent>
         </Card>
       ) : null}
 

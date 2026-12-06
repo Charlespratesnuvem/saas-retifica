@@ -44,10 +44,13 @@ export function ClienteForm({
   id,
   valores,
   podeEditar = true,
+  leadId,
 }: {
   id?: string;
   valores?: ClienteInput;
   podeEditar?: boolean;
+  /** Ao cadastrar a partir de um lead, o cliente já fica ligado a ele. */
+  leadId?: string;
 }) {
   const router = useRouter();
   const form = useForm<ClienteInput>({
@@ -66,7 +69,7 @@ export function ClienteForm({
       }
       return;
     }
-    const resultado = await criarCliente(values);
+    const resultado = await criarCliente(values, leadId);
     if (tratarResultado(resultado, form.setError) && resultado.ok && resultado.data) {
       router.push(`/clientes/${resultado.data.id}?aba=motores`);
     }

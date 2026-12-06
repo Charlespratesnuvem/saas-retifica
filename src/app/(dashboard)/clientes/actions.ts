@@ -47,8 +47,9 @@ function erroDocumentoRepetido(error: { code?: string }): ActionResult<never> | 
   };
 }
 
-export async function criarCliente(input: ClienteInput): Promise<ActionResult<{ id: string }>> {
+export async function criarCliente(input: ClienteInput, leadId?: string): Promise<ActionResult<{ id: string }>> {
   await requireEmpresa(PAPEIS_CADASTRO);
+  if (leadId !== undefined && !z.uuid().safeParse(leadId).success) return { ok: false, error: "Lead inválido." };
   const parsed = clienteSchema.safeParse(input);
   if (!parsed.success) return invalido(parsed.error);
 
@@ -61,8 +62,19 @@ export async function criarCliente(input: ClienteInput): Promise<ActionResult<{ 
 
   if (error) return erroDocumentoRepetido(error) ?? { ok: false, error: mensagemDeErro(error) };
 
+  if (leadId) {
+    const { error: erroLead } = await supabase.rpc("vincular_lead_cliente", { p_lead_id: leadId, p_cliente_id: data.id });
+    if (erroLead) console.error("[lead]", erroLead);
+    revalidatePath("/vendas");
+    revalidatePath(`/vendas/leads/${leadId}`);
+  }
+
   revalidatePath("/clientes");
-  return { ok: true, message: "Cliente cadastrado.", data: { id: data.id } };
+  return {
+    ok: true,
+    message: leadId ? "Cliente cadastrado e ligado ao lead. Cadastre o motor e abra a OS." : "Cliente cadastrado.",
+    data: { id: data.id },
+  };
 }
 
 export async function atualizarCliente(id: string, input: ClienteInput): Promise<ActionResult> {
