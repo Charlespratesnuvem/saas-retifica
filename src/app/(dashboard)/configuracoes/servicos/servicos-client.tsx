@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/form-field";
 import { tratarResultado } from "@/lib/form";
 import { moeda } from "@/lib/vendas";
-import { servicoSchema, type ServicoInput } from "@/lib/validation/vendas";
+import { numeroBr, servicoSchema, type ServicoInput } from "@/lib/validation/vendas";
 import { definirServicoAtivo, salvarServico } from "./actions";
 
 export type ServicoLinha = { id: string; ativo: boolean; valores: ServicoInput };
@@ -78,8 +78,8 @@ export function NovoServico() {
 }
 
 function preco(v: string | number | undefined) {
-  if (v === undefined || v === "" || v === null) return null;
-  return moeda(Number(v));
+  const n = numeroBr(v ?? null);
+  return n === null || Number.isNaN(n) ? null : moeda(n);
 }
 
 export function ServicoItem({ servico, podeEditar }: { servico: ServicoLinha; podeEditar: boolean }) {
