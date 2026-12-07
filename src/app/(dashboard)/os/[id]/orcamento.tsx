@@ -21,9 +21,24 @@ export type LinhaItem = {
   valor_unitario: number;
   valor_total: number;
   origem_peca: "retifica" | "cliente" | null;
+  peca_id: string | null;
+  estoque_situacao: "reservada" | "baixada" | null;
 };
 
 export type ServicoCatalogo = PrecosServico & { id: string; descricao: string; unidade: string };
+
+/** Peça do estoque para escolher no orçamento. */
+export type PecaCatalogo = {
+  id: string;
+  codigo: string;
+  descricao: string;
+  unidade: string;
+  preco: number | null;
+  preco_oficina: number | null;
+  preco_frotista: number | null;
+  disponivel: number;
+  compativel: boolean;
+};
 
 export type DadosOrcamento = { desconto: number; prazo_dias: number | null; validade: string | null; condicoes: string | null };
 
@@ -35,6 +50,7 @@ export function Orcamento({
   osId,
   itens,
   servicos,
+  pecas,
   tipoCliente,
   dados,
   podeEditar,
@@ -42,6 +58,7 @@ export function Orcamento({
   osId: string;
   itens: LinhaItem[];
   servicos: ServicoCatalogo[];
+  pecas: PecaCatalogo[];
   tipoCliente: TipoCliente;
   dados: DadosOrcamento;
   podeEditar: boolean;
@@ -66,7 +83,10 @@ export function Orcamento({
             <tbody>
               {lista.map((i) => (
                 <tr key={i.id} className="border-t first:border-t-0">
-                  <td className="px-3 py-2">{i.descricao}</td>
+                  <td className="px-3 py-2">
+                    {i.descricao}
+                    {i.tipo === "peca" && i.origem_peca === "retifica" ? <SituacaoEstoque item={i} /> : null}
+                  </td>
                   <td className="px-3 py-2 text-right whitespace-nowrap text-muted-foreground">
                     {quantidadeBr(i.quantidade)} {i.unidade}
                   </td>
@@ -115,7 +135,7 @@ export function Orcamento({
         <p className="text-sm text-muted-foreground">Nenhum item no orçamento ainda.</p>
       )}
 
-      {podeEditar ? <NovoItem osId={osId} servicos={servicos} tipoCliente={tipoCliente} /> : null}
+      {podeEditar ? <NovoItem osId={osId} servicos={servicos} pecas={pecas} tipoCliente={tipoCliente} /> : null}
 
       <div className="grid gap-4 md:grid-cols-[1fr_16rem]">
         <DadosForm osId={osId} dados={dados} podeEditar={podeEditar} />
@@ -144,9 +164,31 @@ export function Orcamento({
   );
 }
 
-function NovoItem({ osId, servicos, tipoCliente }: { osId: string; servicos: ServicoCatalogo[]; tipoCliente: TipoCliente }) {
+function SituacaoEstoque({ item }: { item: LinhaItem }) {
+  const [texto, cor] = !item.peca_id
+    ? ["sem cadastro, não baixa estoque", "text-muted-foreground"]
+    : item.estoque_situacao === "baixada"
+      ? ["baixada do estoque", "text-emerald-700 dark:text-emerald-400"]
+      : item.estoque_situacao === "reservada"
+        ? ["reservada no estoque", "text-sky-700 dark:text-sky-400"]
+        : ["do estoque (reserva na aprovação)", "text-muted-foreground"];
+  return <div className={`text-xs ${cor}`}>{texto}</div>;
+}
+
+function NovoItem({
+  osId,
+  servicos,
+  pecas,
+  tipoCliente,
+}: {
+  osId: string;
+  servicos: ServicoCatalogo[];
+  pecas: PecaCatalogo[];
+  tipoCliente: TipoCliente;
+}) {
   const [tipo, setTipo] = useState<"servico" | "peca">("servico");
   const [servicoId, setServicoId] = useState("");
+  const [pecaId, setPecaId] = useState("");
   const [descricao, setDescricao] = useState("");
   const [quantidade, setQuantidade] = useState("1");
   const [unidade, setUnidade] = useState("un");
@@ -165,8 +207,18 @@ function NovoItem({ osId, servicos, tipoCliente }: { osId: string; servicos: Ser
     setValor(valorBr(precoPorPerfil(s, tipoCliente)));
   }
 
+  function escolherPeca(id: string) {
+    setPecaId(id);
+    const p = pecas.find((x) => x.id === id);
+    if (!p) return;
+    setDescricao(p.descricao);
+    setUnidade(p.unidade);
+    setValor(valorBr(precoPorPerfil({ preco: p.preco, preco_oficina: p.preco_oficina, preco_frotista: p.preco_frotista }, tipoCliente)));
+  }
+
   function limpar() {
     setServicoId("");
+    setPecaId("");
     setDescricao("");
     setQuantidade("1");
     setUnidade("un");
@@ -181,6 +233,7 @@ function NovoItem({ osId, servicos, tipoCliente }: { osId: string; servicos: Ser
         os_id: osId,
         tipo,
         servico_id: tipo === "servico" && servicoId ? servicoId : undefined,
+        peca_id: tipo === "peca" && origem === "retifica" && pecaId ? pecaId : undefined,
         descricao,
         quantidade,
         unidade,
@@ -225,7 +278,15 @@ function NovoItem({ osId, servicos, tipoCliente }: { osId: string; servicos: Ser
               ] as const
             ).map(([v, l]) => (
               <label key={v} className="flex items-center gap-2">
-                <input type="radio" name="origem-peca" checked={origem === v} onChange={() => setOrigem(v)} />
+                <input
+                  type="radio"
+                  name="origem-peca"
+                  checked={origem === v}
+                  onChange={() => {
+                    setOrigem(v);
+                    setPecaId("");
+                  }}
+                />
                 {l}
               </label>
             ))}
@@ -248,6 +309,36 @@ function NovoItem({ osId, servicos, tipoCliente }: { osId: string; servicos: Ser
                 );
               })}
             </NativeSelect>
+          </div>
+        ) : null}
+        {tipo === "peca" && origem === "retifica" && pecas.length ? (
+          <div className="grid gap-2 sm:col-span-5">
+            <Label htmlFor="item-peca">Peça do estoque</Label>
+            <NativeSelect id="item-peca" value={pecaId} onChange={(e) => escolherPeca(e.target.value)}>
+              <option value="">Escolher do estoque ou digitar abaixo (sem cadastro)…</option>
+              {[true, false].map((compat) => {
+                const lista = pecas.filter((p) => p.compativel === compat);
+                if (!lista.length) return null;
+                return (
+                  <optgroup key={String(compat)} label={compat ? "Compatíveis com este motor" : "Outras peças"}>
+                    {lista.map((p) => {
+                      const preco = precoPorPerfil(p, tipoCliente);
+                      return (
+                        <option key={p.id} value={p.id}>
+                          {p.descricao} ({p.codigo}) · disp. {quantidadeBr(p.disponivel)} {p.unidade}
+                          {preco !== null ? ` · ${moeda(preco)}` : ""}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                );
+              })}
+            </NativeSelect>
+            {pecaId && (pecas.find((p) => p.id === pecaId)?.disponivel ?? 0) < (numeroBrLivre(quantidade) ?? 0) ? (
+              <p className="text-xs text-amber-700 dark:text-amber-400">
+                Disponível menor que a quantidade: a peça precisa ser comprada antes de a OS ficar pronta.
+              </p>
+            ) : null}
           </div>
         ) : null}
         <div className="grid gap-2">

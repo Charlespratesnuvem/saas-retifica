@@ -41,6 +41,7 @@ export async function adicionarItem(input: ItemOrcamentoInput): Promise<ActionRe
     ordem: (ultimo?.ordem ?? 0) + 1,
     tipo: d.tipo,
     servico_id: d.tipo === "servico" ? (d.servico_id ?? null) : null,
+    peca_id: d.tipo === "peca" && d.origem_peca === "retifica" ? (d.peca_id ?? null) : null,
     descricao: d.descricao,
     quantidade: d.quantidade,
     unidade: d.unidade,

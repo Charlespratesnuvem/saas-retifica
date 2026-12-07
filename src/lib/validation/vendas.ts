@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CANAIS } from "@/lib/vendas";
 
 /** Campo opcional de formulário: string vazia vira undefined. */
-const opcional = (max: number) =>
+export const opcional = (max: number) =>
   z
     .string()
     .trim()
@@ -38,7 +38,7 @@ export function numeroBr(v: string | number | null | undefined): number | null {
   return Number.isFinite(n) ? n : NaN;
 }
 
-const dinheiro = (obrigatorio: boolean) =>
+export const dinheiro = (obrigatorio: boolean) =>
   z
     .union([z.string(), z.number()])
     .transform((v, ctx) => {
@@ -104,6 +104,7 @@ export const itemOrcamentoSchema = z
     os_id: z.uuid(),
     tipo: z.enum(["servico", "peca"]),
     servico_id: z.uuid().optional(),
+    peca_id: z.uuid().optional(),
     descricao: z.string().trim().min(2, { error: "Informe a descrição" }).max(200),
     quantidade: z
       .union([z.string(), z.number()])

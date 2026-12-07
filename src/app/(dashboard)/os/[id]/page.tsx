@@ -24,7 +24,7 @@ import { PortalLink } from "./portal-link";
 import { ChecklistRecepcao, type ItemChecklist } from "./checklist";
 import { DadosOsForm } from "./dados-form";
 import { EnviarFoto, FotoCard, type Foto } from "./fotos";
-import { Orcamento, type LinhaItem, type ServicoCatalogo } from "./orcamento";
+import { Orcamento, type LinhaItem, type PecaCatalogo, type ServicoCatalogo } from "./orcamento";
 import { SituacaoOrcamento } from "./situacao-orcamento";
 
 export const metadata: Metadata = { title: "Ordem de Serviço" };
@@ -45,7 +45,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
        orcamento_desconto, orcamento_prazo_dias, orcamento_validade, orcamento_condicoes, orcamento_token,
        orcamento_enviado_em, orcamento_aprovado_em, orcamento_aprovacao, orcamento_recusado_em, orcamento_recusa_motivo,
        clientes(id, nome, cpf_cnpj, whatsapp, telefone, tipo),
-       motores(id, descricao, numero_motor, placa, modelos_motor(fabricante, modelo))`,
+       motores(id, descricao, numero_motor, placa, modelo_motor_id, modelos_motor(fabricante, modelo))`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -61,6 +61,8 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     { data: itensOrc },
     { data: servicosCat },
     { data: lead },
+    { data: pecasCat },
+    { data: compativeis },
   ] = await Promise.all([
     supabase
       .from("os_checklist_itens")
@@ -86,7 +88,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     supabase.rpc("nomes_equipe"),
     supabase
       .from("os_itens")
-      .select("id, tipo, descricao, quantidade, unidade, valor_unitario, valor_total, origem_peca")
+      .select("id, tipo, descricao, quantidade, unidade, valor_unitario, valor_total, origem_peca, peca_id, estoque_situacao")
       .eq("os_id", id)
       .order("ordem"),
     supabase
@@ -95,6 +97,13 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
       .eq("ativo", true)
       .order("descricao"),
     supabase.from("leads").select("id, etapa").eq("os_id", id).maybeSingle(),
+    supabase
+      .from("pecas_estoque")
+      .select("id, codigo, descricao, unidade, preco_venda, preco_oficina, preco_frotista, disponivel")
+      .eq("ativo", true)
+      .order("descricao")
+      .limit(3000),
+    supabase.from("pecas_aplicacoes").select("peca_id, modelo_motor_id"),
   ]);
   const nomes = new Map(((equipe ?? []) as { user_id: string; nome: string }[]).map((e) => [e.user_id, e.nome]));
 
@@ -125,8 +134,23 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     descricao: string | null;
     numero_motor: string | null;
     placa: string | null;
+    modelo_motor_id: string | null;
     modelos_motor: { fabricante: string; modelo: string } | null;
   };
+  const idsCompativeis = new Set(
+    (compativeis ?? []).filter((c) => c.modelo_motor_id === motor.modelo_motor_id).map((c) => c.peca_id),
+  );
+  const pecas: PecaCatalogo[] = (pecasCat ?? []).map((p) => ({
+    id: p.id,
+    codigo: p.codigo,
+    descricao: p.descricao,
+    unidade: p.unidade,
+    preco: p.preco_venda === null ? null : Number(p.preco_venda),
+    preco_oficina: p.preco_oficina === null ? null : Number(p.preco_oficina),
+    preco_frotista: p.preco_frotista === null ? null : Number(p.preco_frotista),
+    disponivel: Number(p.disponivel),
+    compativel: idsCompativeis.has(p.id),
+  }));
   const nomeMotor = motor.modelos_motor
     ? `${motor.modelos_motor.fabricante} ${motor.modelos_motor.modelo}`
     : (motor.descricao ?? "Motor");
@@ -368,6 +392,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
                 preco_oficina: s.preco_oficina === null ? null : Number(s.preco_oficina),
                 preco_frotista: s.preco_frotista === null ? null : Number(s.preco_frotista),
               })) as ServicoCatalogo[]}
+              pecas={pecas}
               tipoCliente={cliente.tipo}
               dados={{
                 desconto: Number(os.orcamento_desconto ?? 0),
