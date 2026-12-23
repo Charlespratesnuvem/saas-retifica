@@ -5,6 +5,10 @@ const serverSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).default("Retífica <nao-responda@autoprates.com.br>"),
+  /** 32 bytes em base64 (openssl rand -base64 32). Cifra chaves de API das empresas. */
+  CREDENCIAIS_CHAVE: z.string().min(1).optional(),
+  /** Só para testes: troca o endereço do Asaas por um simulador. */
+  ASAAS_API_URL: z.url().optional(),
 });
 
 export function serverEnv() {
@@ -12,5 +16,7 @@ export function serverEnv() {
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || undefined,
     RESEND_API_KEY: process.env.RESEND_API_KEY || undefined,
     EMAIL_FROM: process.env.EMAIL_FROM || undefined,
+    CREDENCIAIS_CHAVE: process.env.CREDENCIAIS_CHAVE || undefined,
+    ASAAS_API_URL: process.env.ASAAS_API_URL || undefined,
   });
 }

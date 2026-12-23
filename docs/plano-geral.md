@@ -10,7 +10,7 @@ Versão completa e comentada: documento "SaaS Retífica: plano geral e especific
 | 1. Núcleo operacional | Clientes, motores, OS, checklist com fotos, Análise Dimensional e Diagnóstico, Kanban de chão de fábrica, portal do cliente | Uma OS vai da recepção à expedição com fotos, medições, tempos por etapa e PDF da análise |
 | 2. Vendas | Itens e orçamento na OS, link público de aprovação (data, hora, IP), funil Kanban, motivo de perda, tabela de preço por perfil, leads com UTM | Lead vira orçamento aprovado pelo link sem login |
 | 3. Estoque | Cadastro com dados fiscais, entrada por XML de NF-e, custo médio, reserva e baixa | Peça da retífica baixa o estoque; peça do cliente não |
-| 4. Financeiro | Contas a pagar e receber, Asaas, taxas de cartão, OFX, fluxo de caixa, DRE, lucro por OS, assinatura do SaaS | Pagamento confirmado no Asaas dá baixa sozinho |
+| 4. Financeiro | Contas a pagar e receber ligadas às OS e às notas de compra, cobrança online com baixa automática (Asaas, preparado para outros). Depois: OFX, taxas de cartão, DRE, lucro por OS, assinatura do SaaS | Pagamento confirmado no Asaas dá baixa sozinho |
 | 5. Fiscal | Configuração fiscal, certificado A1, grupos tributários, NFS-e e NF-e desmembradas, remessa e retorno, eventos, área do contador | Uma OS gera NFS-e e NF-e autorizadas em homologação |
 | 6. Pós-venda | Termo de garantia, régua de WhatsApp, NPS, OS de garantia, índice de retrabalho | A entrega agenda os disparos e o NPS volta ao histórico |
 | 7. Marketing | Redes sociais, custo por lead, conversão por campanha | Painel mostra o funil por campanha |
@@ -29,3 +29,4 @@ Versão completa e comentada: documento "SaaS Retífica: plano geral e especific
 * [Ordem de Serviço](modulo-os.md) — Fase 1 completa (1b, 1c e 1d)
 * [Vendas e CRM](modulo-vendas.md) — Fase 2
 * [Peças e Estoque](modulo-estoque.md) — Fase 3 (marketplaces: estrutura pronta, conexão na Fase 3b)
+* [Financeiro](modulo-financeiro.md) — Fase 4 (contas a receber e a pagar, cobrança online pelo Asaas)

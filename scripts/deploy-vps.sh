@@ -42,6 +42,14 @@ A=$(grep '^NEXT_PUBLIC_SUPABASE_ANON_KEY=' /opt/retifica/app/.env | cut -d= -f2-
 IMG=ghcr.io/charlespratesnuvem/saas-retifica
 docker tag $IMG:latest $IMG:antes-$TS  # versão anterior, para voltar se precisar
 docker build -q --build-arg NEXT_PUBLIC_APP_URL=$U --build-arg NEXT_PUBLIC_SUPABASE_URL=$S --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=$A -t $IMG:latest $DST
+# Cifra as chaves de API das empresas (Fase 4). Gerada uma vez; se mudar, cada
+# empresa precisa conectar o serviço de cobrança de novo.
+if ! grep -q '^CREDENCIAIS_CHAVE=.' /opt/retifica/app/.env; then
+  cp -p /opt/retifica/app/.env /root/backups/app-env-$TS
+  sed -i '/^CREDENCIAIS_CHAVE=/d' /opt/retifica/app/.env
+  printf '\nCREDENCIAIS_CHAVE=%s\n' "$(head -c 32 /dev/urandom | base64)" >> /opt/retifica/app/.env
+  echo "CREDENCIAIS_CHAVE criada no .env do app"
+fi
 echo "== subindo"
 cd /opt/retifica/app && docker compose up -d
 st=x; for i in $(seq 1 40); do st=$(docker inspect -f '{{.State.Health.Status}}' retifica-app); [ "$st" = healthy ] && break; sleep 3; done
