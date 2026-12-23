@@ -4,13 +4,14 @@ import { requireEmpresa } from "@/lib/auth";
 import { Card, CardContent } from "@/components/ui/card";
 import { PAPEIS_ESTOQUE } from "@/lib/estoque";
 import { PecaForm } from "../../peca-form";
+import { listarGruposFiscais } from "../grupos";
 import { listarModelos } from "../modelos";
 
 export const metadata: Metadata = { title: "Nova peça" };
 
 export default async function NovaPecaPage() {
   await requireEmpresa(PAPEIS_ESTOQUE);
-  const modelos = await listarModelos();
+  const [modelos, grupos] = await Promise.all([listarModelos(), listarGruposFiscais("peca")]);
   return (
     <div className="grid max-w-3xl gap-6">
       <div>
@@ -24,7 +25,7 @@ export default async function NovaPecaPage() {
       </div>
       <Card>
         <CardContent className="pt-6">
-          <PecaForm modelos={modelos} />
+          <PecaForm modelos={modelos} grupos={grupos} />
         </CardContent>
       </Card>
     </div>

@@ -28,6 +28,7 @@ export async function salvarServico(id: string | null, input: ServicoInput): Pro
     preco: d.preco,
     preco_oficina: d.preco_oficina,
     preco_frotista: d.preco_frotista,
+    grupo_fiscal_id: d.grupo_fiscal_id,
   };
 
   const supabase = await createClient();

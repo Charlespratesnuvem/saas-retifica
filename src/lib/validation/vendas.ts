@@ -96,6 +96,7 @@ export const servicoSchema = z.object({
   preco: dinheiro(false),
   preco_oficina: dinheiro(false),
   preco_frotista: dinheiro(false),
+  grupo_fiscal_id: z.union([z.literal(""), z.uuid()]).transform((v) => v || null),
 });
 export type ServicoInput = z.input<typeof servicoSchema>;
 

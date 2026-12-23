@@ -112,4 +112,5 @@ Este é um SaaS multi-tenant desenvolvido para gerenciar 100% da operação de r
 * **Escrita sensível via funções SQL:** `memberships`, `convites` e `tenants` (criação) só mudam por funções `security definer` que validam papel e regras. Não conceda INSERT/UPDATE direto nessas tabelas.
 * **Next.js 16:** `cacheComponents` desligado (o cliente do Supabase lê o relógio ao iniciar, o que o prerender parcial rejeita). O middleware agora se chama `src/proxy.ts`. Leia `node_modules/next/dist/docs/` antes de usar APIs novas.
 * **Testes de banco:** `npx supabase test db` (com Docker) ou `scripts/test-db-local.sh` (Postgres comum + pgTAP). Toda tabela nova ganha teste de isolamento entre tenants.
+* **Fiscal (23/12/2026):** provedor Focus NFe, por adaptador em `src/lib/fiscal`. O contador corrige os dados fiscais (exceção à regra de somente leitura), e rotina automática nunca sobrescreve valor digitado por ele. A conferência periódica das notas roda em `src/instrumentation.ts`. Certificado A1 e senha não ficam guardados no sistema.
 * **Especificações:** ficam em `docs/`. O plano geral está em `docs/plano-geral.md`.

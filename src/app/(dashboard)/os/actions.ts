@@ -7,7 +7,7 @@ import { requireEmpresa } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { invalido, mensagemDeErro, type ActionResult } from "@/lib/actions";
 import { STATUS_OS } from "@/lib/os";
-import { apenasDigitos } from "@/lib/validation/documentos";
+import { apenasDigitos, limparDocumento } from "@/lib/validation/documentos";
 import { novaOsSchema, type NovaOsInput } from "@/lib/validation/os";
 
 const PAPEIS_OS = ["owner", "admin", "atendente", "tecnico"] as const;
@@ -28,6 +28,8 @@ export async function buscarClientes(q: string): Promise<ClienteBusca[]> {
   const digitos = apenasDigitos(termo);
   const condicoes = [`busca.like.*${semAcento}*`];
   if (digitos.length >= 3) condicoes.push(`cpf_cnpj.like.*${digitos}*`, `whatsapp.like.*${digitos}*`);
+  const doc = limparDocumento(termo);
+  if (/[A-Z]/.test(doc) && /\d/.test(doc)) condicoes.push(`cpf_cnpj.like.*${doc}*`);
 
   const supabase = await createClient();
   const { data } = await supabase

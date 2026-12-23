@@ -12,6 +12,7 @@ import { moeda, quantidadeBr } from "@/lib/vendas";
 import { uuidSchema } from "@/lib/validation/schemas";
 import type { PecaInput } from "@/lib/validation/estoque";
 import { PecaForm } from "../../peca-form";
+import { listarGruposFiscais } from "../grupos";
 import { listarModelos } from "../modelos";
 import { AjusteInventario, AtivoPeca, EntradaManual } from "./movimentar";
 
@@ -31,8 +32,10 @@ export default async function PecaPage(props: PageProps<"/estoque/pecas/[id]">) 
   const { data: p } = await supabase.from("pecas_estoque").select("*").eq("id", id).maybeSingle();
   if (!p) notFound();
 
-  const [modelos, { data: aplicacoes }, { data: movimentos }, { data: reservas }] = await Promise.all([
+  const [modelos, grupos, { data: fiscal }, { data: aplicacoes }, { data: movimentos }, { data: reservas }] = await Promise.all([
     listarModelos(),
+    listarGruposFiscais("peca"),
+    supabase.from("pecas").select("grupo_fiscal_id, ncm_valido").eq("id", id).single(),
     supabase.from("pecas_aplicacoes").select("modelo_motor_id").eq("peca_id", id),
     supabase
       .from("estoque_movimentos")
@@ -64,6 +67,7 @@ export default async function PecaPage(props: PageProps<"/estoque/pecas/[id]">) 
     origem: txt(p.origem),
     cfop: txt(p.cfop),
     csosn_cst: txt(p.csosn_cst),
+    grupo_fiscal_id: txt(fiscal?.grupo_fiscal_id),
     gtin: txt(p.gtin),
     condicao: p.condicao as Condicao,
     peso_kg: qtdBr(p.peso_kg),
@@ -226,7 +230,12 @@ export default async function PecaPage(props: PageProps<"/estoque/pecas/[id]">) 
           <CardTitle className="text-base">Cadastro</CardTitle>
         </CardHeader>
         <CardContent>
-          <PecaForm id={p.id} valores={valores} modelos={modelos} podeEditar={editar} />
+          {fiscal?.ncm_valido === false ? (
+            <p className="mb-4 rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-sm">
+              O NCM {p.ncm} não existe na tabela oficial atual. Corrija antes de emitir a nota.
+            </p>
+          ) : null}
+          <PecaForm id={p.id} valores={valores} modelos={modelos} grupos={grupos} podeEditar={editar} />
         </CardContent>
       </Card>
     </div>

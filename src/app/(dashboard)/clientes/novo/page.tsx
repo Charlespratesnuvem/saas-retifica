@@ -35,6 +35,8 @@ export default async function NovoClientePage(props: PageProps<"/clientes/novo">
           razao_social: data.empresa ?? "",
           cpf_cnpj: "",
           ie: "",
+          indicador_ie: "9",
+          im: "",
           email: data.email ?? "",
           telefone: "",
           whatsapp: tel,

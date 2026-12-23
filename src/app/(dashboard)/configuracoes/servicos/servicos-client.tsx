@@ -7,10 +7,12 @@ import type { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { FormField } from "@/components/form-field";
 import { tratarResultado } from "@/lib/form";
 import { moeda } from "@/lib/vendas";
 import { numeroBr, servicoSchema, type ServicoInput } from "@/lib/validation/vendas";
+import type { GrupoOpcao } from "../../estoque/peca-form";
 import { definirServicoAtivo, salvarServico } from "./actions";
 
 export type ServicoLinha = { id: string; ativo: boolean; valores: ServicoInput };
@@ -22,9 +24,10 @@ export const SERVICO_VAZIO: ServicoInput = {
   preco: "",
   preco_oficina: "",
   preco_frotista: "",
+  grupo_fiscal_id: "",
 };
 
-function ServicoForm({ id, valores, aoFechar }: { id?: string; valores: ServicoInput; aoFechar?: () => void }) {
+function ServicoForm({ id, valores, grupos, aoFechar }: { id?: string; valores: ServicoInput; grupos: GrupoOpcao[]; aoFechar?: () => void }) {
   const form = useForm<ServicoInput, unknown, z.output<typeof servicoSchema>>({
     resolver: zodResolver(servicoSchema),
     defaultValues: valores,
@@ -58,6 +61,18 @@ function ServicoForm({ id, valores, aoFechar }: { id?: string; valores: ServicoI
         <div className="sm:col-span-2">
           {campo("preco_frotista", "Frotista / Indústria (R$)", { inputMode: "decimal" }, "Vazio = preço do cliente final")}
         </div>
+        <div className="sm:col-span-6">
+          <FormField id={p + "grupo_fiscal_id"} label="Grupo fiscal" error={errors.grupo_fiscal_id?.message}>
+            <NativeSelect id={p + "grupo_fiscal_id"} {...form.register("grupo_fiscal_id")}>
+              <option value="">Padrão ({grupos.find((g) => g.padrao)?.nome ?? "nenhum"})</option>
+              {grupos.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.nome}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+        </div>
       </fieldset>
       <div className="flex gap-2 sm:col-span-6">
         <Button type="submit" disabled={isSubmitting}>
@@ -73,8 +88,8 @@ function ServicoForm({ id, valores, aoFechar }: { id?: string; valores: ServicoI
   );
 }
 
-export function NovoServico() {
-  return <ServicoForm valores={SERVICO_VAZIO} />;
+export function NovoServico({ grupos }: { grupos: GrupoOpcao[] }) {
+  return <ServicoForm grupos={grupos} valores={SERVICO_VAZIO} />;
 }
 
 function preco(v: string | number | undefined) {
@@ -82,7 +97,7 @@ function preco(v: string | number | undefined) {
   return n === null || Number.isNaN(n) ? null : moeda(n);
 }
 
-export function ServicoItem({ servico, podeEditar }: { servico: ServicoLinha; podeEditar: boolean }) {
+export function ServicoItem({ servico, grupos, podeEditar }: { servico: ServicoLinha; grupos: GrupoOpcao[]; podeEditar: boolean }) {
   const [editando, setEditando] = useState(false);
   const [pendente, startTransition] = useTransition();
   const v = servico.valores;
@@ -91,7 +106,7 @@ export function ServicoItem({ servico, podeEditar }: { servico: ServicoLinha; po
     return (
       <tr>
         <td colSpan={6} className="py-4">
-          <ServicoForm id={servico.id} valores={v} aoFechar={() => setEditando(false)} />
+          <ServicoForm id={servico.id} grupos={grupos} valores={v} aoFechar={() => setEditando(false)} />
         </td>
       </tr>
     );

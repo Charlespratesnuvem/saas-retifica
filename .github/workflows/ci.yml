@@ -70,6 +70,10 @@ jobs:
       # Fase 4: o teste sobe um simulador do Asaas nesta porta. Chave só de CI.
       ASAAS_API_URL: http://127.0.0.1:4010
       E2E_ASAAS_PORTA: "4010"
+      # Fase 5: simulador da Focus NFe.
+      FOCUSNFE_API_URL: http://127.0.0.1:4011
+      E2E_FOCUS_PORTA: "4011"
+      FISCAL_ROTINA_SEGUNDOS: "5"
       CREDENCIAIS_CHAVE: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
     steps:
       - uses: actions/checkout@v4

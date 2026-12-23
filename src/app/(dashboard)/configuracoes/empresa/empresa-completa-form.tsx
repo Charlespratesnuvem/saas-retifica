@@ -14,7 +14,7 @@ type Campo = keyof EmpresaCompletaInput;
 const CAMPOS: { nome: Campo; label: string; className?: string; props?: React.ComponentProps<"input"> }[] = [
   { nome: "nome_fantasia", label: "Nome da retífica", className: "sm:col-span-2" },
   { nome: "razao_social", label: "Razão social", className: "sm:col-span-2" },
-  { nome: "cnpj", label: "CNPJ", props: { inputMode: "numeric" } },
+  { nome: "cnpj", label: "CNPJ" },
   { nome: "telefone", label: "Telefone", props: { type: "tel" } },
   { nome: "email", label: "E-mail", className: "sm:col-span-2", props: { type: "email" } },
   { nome: "cep", label: "CEP", props: { inputMode: "numeric" } },

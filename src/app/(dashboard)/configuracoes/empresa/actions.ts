@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireEmpresa } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { invalido, mensagemDeErro, type ActionResult } from "@/lib/actions";
-import { apenasDigitos } from "@/lib/validation/documentos";
+import { apenasDigitos, limparDocumento } from "@/lib/validation/documentos";
 import { empresaCompletaSchema, type EmpresaCompletaInput } from "@/lib/validation/schemas";
 
 export async function atualizarEmpresa(input: EmpresaCompletaInput): Promise<ActionResult> {
@@ -20,7 +20,7 @@ export async function atualizarEmpresa(input: EmpresaCompletaInput): Promise<Act
       {
         nome_fantasia: d.nome_fantasia,
         razao_social: d.razao_social ?? null,
-        cnpj: d.cnpj ? apenasDigitos(d.cnpj) : null,
+        cnpj: d.cnpj ? limparDocumento(d.cnpj) : null,
         telefone: d.telefone ?? null,
         email: d.email ?? null,
         cep: d.cep ? apenasDigitos(d.cep) : null,

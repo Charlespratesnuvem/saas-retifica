@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apenasDigitos, cnpjValido, cpfValido } from "./documentos";
+import { apenasDigitos, cnpjValido, cpfValido, limparDocumento } from "./documentos";
 
 /** Campo opcional de formulário: string vazia vira undefined. */
 const opcional = z
@@ -19,6 +19,14 @@ export const TIPO_CLIENTE_LABEL: Record<TipoCliente, string> = {
   frotista_pj: "Frotista / Indústria (PJ)",
 };
 
+/** Indicador da IE do destinatário na NF-e (campo indIEDest). */
+export const INDICADORES_IE = ["9", "1", "2"] as const;
+export const INDICADOR_IE_LABEL: Record<(typeof INDICADORES_IE)[number], string> = {
+  "9": "Não contribuinte de ICMS",
+  "1": "Contribuinte de ICMS (tem inscrição estadual)",
+  "2": "Contribuinte isento de inscrição",
+};
+
 export const clienteSchema = z
   .object({
     tipo: z.enum(TIPOS_CLIENTE, { error: "Escolha o tipo de cliente" }),
@@ -26,6 +34,8 @@ export const clienteSchema = z
     razao_social: opcional,
     cpf_cnpj: z.string().trim().min(1, { error: "Informe o documento" }),
     ie: opcional,
+    indicador_ie: z.enum(INDICADORES_IE, { error: "Escolha uma opção" }),
+    im: opcional.refine((v) => v === undefined || v.length <= 15, { error: "Até 15 caracteres" }),
     email: emailOpcional,
     telefone: opcional,
     whatsapp: opcional,
@@ -50,6 +60,9 @@ export const clienteSchema = z
       if (!cpfValido(d.cpf_cnpj)) ctx.addIssue({ code: "custom", path: ["cpf_cnpj"], message: "CPF inválido" });
     } else if (!cnpjValido(d.cpf_cnpj)) {
       ctx.addIssue({ code: "custom", path: ["cpf_cnpj"], message: "CNPJ inválido" });
+    }
+    if (d.indicador_ie === "1" && !/^\d{2,14}$/.test(apenasDigitos(d.ie ?? ""))) {
+      ctx.addIssue({ code: "custom", path: ["ie"], message: "Informe a inscrição estadual do contribuinte" });
     }
   });
 export type ClienteInput = z.input<typeof clienteSchema>;
@@ -113,11 +126,11 @@ export const modeloMotorSchema = z.object({
 });
 export type ModeloMotorInput = z.input<typeof modeloMotorSchema>;
 
-/** Formata CPF ou CNPJ guardado só com números. */
+/** Formata CPF ou CNPJ guardado sem pontuação. */
 export function formatarDocumento(doc: string) {
-  const d = apenasDigitos(doc);
+  const d = limparDocumento(doc);
   if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
-  if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+  if (d.length === 14) return d.replace(/(.{2})(.{3})(.{3})(.{4})(.{2})/, "$1.$2.$3/$4-$5");
   return doc;
 }
 

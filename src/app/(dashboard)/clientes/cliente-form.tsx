@@ -12,6 +12,8 @@ import { tratarResultado } from "@/lib/form";
 import { buscarCep } from "@/lib/cep";
 import {
   clienteSchema,
+  INDICADORES_IE,
+  INDICADOR_IE_LABEL,
   TIPOS_CLIENTE,
   TIPO_CLIENTE_LABEL,
   type ClienteInput,
@@ -26,6 +28,8 @@ const VAZIO: ClienteInput = {
   razao_social: "",
   cpf_cnpj: "",
   ie: "",
+  indicador_ie: "9",
+  im: "",
   email: "",
   telefone: "",
   whatsapp: "",
@@ -60,6 +64,7 @@ export function ClienteForm({
   const { errors, isSubmitting, isDirty } = form.formState;
   const tipo = useWatch({ control: form.control, name: "tipo" });
   const pj = tipo !== "pf";
+  const contribuinte = useWatch({ control: form.control, name: "indicador_ie" }) === "1";
 
   async function onSubmit(values: ClienteInput) {
     if (id) {
@@ -116,8 +121,18 @@ export function ClienteForm({
         </div>
         {campo("nome", pj ? "Nome fantasia" : "Nome completo", { autoComplete: "off" }, "sm:col-span-2")}
         {pj ? campo("razao_social", "Razão social", undefined, "sm:col-span-2") : null}
-        {campo("cpf_cnpj", pj ? "CNPJ" : "CPF", { inputMode: "numeric" })}
-        {pj ? campo("ie", "Inscrição estadual") : <div className="hidden sm:block" />}
+        {campo("cpf_cnpj", pj ? "CNPJ" : "CPF", { inputMode: pj ? "text" : "numeric" })}
+        <FormField id="indicador_ie" label="ICMS" error={errors.indicador_ie?.message}>
+          <NativeSelect id="indicador_ie" {...form.register("indicador_ie")}>
+            {INDICADORES_IE.map((i) => (
+              <option key={i} value={i}>
+                {INDICADOR_IE_LABEL[i]}
+              </option>
+            ))}
+          </NativeSelect>
+        </FormField>
+        {pj || contribuinte ? campo("ie", "Inscrição estadual") : null}
+        {pj ? campo("im", "Inscrição municipal") : null}
         {campo("telefone", "Telefone", { type: "tel" })}
         {campo("whatsapp", "WhatsApp", { type: "tel" })}
         {campo("email", "E-mail", { type: "email" }, "sm:col-span-2")}

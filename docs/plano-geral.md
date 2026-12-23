@@ -30,3 +30,4 @@ Versão completa e comentada: documento "SaaS Retífica: plano geral e especific
 * [Vendas e CRM](modulo-vendas.md) — Fase 2
 * [Peças e Estoque](modulo-estoque.md) — Fase 3 (marketplaces: estrutura pronta, conexão na Fase 3b)
 * [Financeiro](modulo-financeiro.md) — Fase 4 (contas a receber e a pagar, cobrança online pelo Asaas)
+* [Fiscal](modulo-fiscal.md) — Fase 5 (NFS-e e NF-e pela Focus NFe, notas recebidas, área do contador)

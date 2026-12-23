@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireEmpresa } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { invalido, mensagemDeErro, type ActionResult } from "@/lib/actions";
-import { apenasDigitos } from "@/lib/validation/documentos";
+import { apenasDigitos, limparDocumento } from "@/lib/validation/documentos";
 import {
   clienteSchema,
   contatoSchema,
@@ -21,8 +21,11 @@ function linhaCliente(d: z.output<typeof clienteSchema>) {
     tipo: d.tipo,
     nome: d.nome,
     razao_social: d.tipo === "pf" ? null : (d.razao_social ?? null),
-    cpf_cnpj: apenasDigitos(d.cpf_cnpj),
-    ie: d.tipo === "pf" ? null : (d.ie ?? null),
+    cpf_cnpj: limparDocumento(d.cpf_cnpj),
+    // Pessoa física só tem inscrição estadual se for contribuinte (ex.: produtor rural).
+    ie: d.tipo === "pf" && d.indicador_ie !== "1" ? null : (d.ie ?? null),
+    indicador_ie: Number(d.indicador_ie),
+    im: d.im ?? null,
     email: d.email ?? null,
     telefone: d.telefone ?? null,
     whatsapp: d.whatsapp ? apenasDigitos(d.whatsapp) : null,

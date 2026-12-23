@@ -9,6 +9,8 @@ const serverSchema = z.object({
   CREDENCIAIS_CHAVE: z.string().min(1).optional(),
   /** Só para testes: troca o endereço do Asaas por um simulador. */
   ASAAS_API_URL: z.url().optional(),
+  /** Só para testes: troca o endereço da Focus NFe por um simulador. */
+  FOCUSNFE_API_URL: z.url().optional(),
 });
 
 export function serverEnv() {
@@ -18,5 +20,6 @@ export function serverEnv() {
     EMAIL_FROM: process.env.EMAIL_FROM || undefined,
     CREDENCIAIS_CHAVE: process.env.CREDENCIAIS_CHAVE || undefined,
     ASAAS_API_URL: process.env.ASAAS_API_URL || undefined,
+    FOCUSNFE_API_URL: process.env.FOCUSNFE_API_URL || undefined,
   });
 }
