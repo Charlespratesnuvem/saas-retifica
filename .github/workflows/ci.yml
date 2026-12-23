@@ -67,6 +67,10 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       E2E_BASE_URL: http://127.0.0.1:3000
       NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+      # Fase 4: o teste sobe um simulador do Asaas nesta porta. Chave só de CI.
+      ASAAS_API_URL: http://127.0.0.1:4010
+      E2E_ASAAS_PORTA: "4010"
+      CREDENCIAIS_CHAVE: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Wrench } from "lucide-react";
 import { BarraSuperior } from "./barra-superior";
+import { MenuCelular } from "./menu-celular";
 import { MenuLateral } from "./menu-lateral";
 
 export default function DashboardLayout({ children }: LayoutProps<"/">) {
@@ -15,7 +16,10 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
         <MenuLateral />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-4 border-b px-4">
+        <header className="flex h-14 items-center justify-between gap-2 border-b px-4 md:gap-4">
+          <Suspense>
+            <MenuCelular />
+          </Suspense>
           <Suspense fallback={<span className="text-sm text-muted-foreground">Carregando…</span>}>
             <BarraSuperior />
           </Suspense>
