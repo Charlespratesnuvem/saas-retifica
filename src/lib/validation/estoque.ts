@@ -47,6 +47,7 @@ export const pecaSchema = z.object({
     .refine((v) => v === null || (Number.isInteger(v) && v >= 0 && v <= 8), { error: "Origem inválida" }),
   cfop: digitos("4", "CFOP tem 4 dígitos"),
   csosn_cst: digitos("2,3", "CST/CSOSN tem 2 ou 3 dígitos"),
+  grupo_fiscal_id: z.union([z.literal(""), z.uuid()]).transform((v) => v || null),
   gtin: z
     .string()
     .trim()
@@ -89,7 +90,7 @@ export type VinculoItemInput = z.input<typeof vinculoItemSchema>;
 /** Nota lida do XML, no formato que a função importar_nota_entrada recebe. */
 const valor = z.number().finite().min(0).max(1e12);
 export const notaDadosSchema = z.object({
-  chave: z.string().regex(/^[0-9]{44}$/),
+  chave: z.string().regex(/^[0-9]{6}[0-9A-Z]{12}[0-9]{26}$/),
   numero: z.number().int().positive(),
   serie: z.number().int().min(0),
   modelo: z.literal(55),
@@ -97,7 +98,7 @@ export const notaDadosSchema = z.object({
   natureza_operacao: z.string().max(200).optional(),
   destinatario_cnpj: z.string().optional(),
   emitente: z.object({
-    cpf_cnpj: z.string().regex(/^([0-9]{11}|[0-9]{14})$/),
+    cpf_cnpj: z.string().regex(/^([0-9]{11}|[0-9A-Z]{12}[0-9]{2})$/),
     nome: z.string().min(1).max(200),
     nome_fantasia: z.string().max(200).optional(),
     ie: z.string().max(20).optional(),

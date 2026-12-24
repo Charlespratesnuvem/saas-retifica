@@ -3,6 +3,11 @@ export function apenasDigitos(valor: string) {
   return valor.replace(/\D/g, "");
 }
 
+/** CPF ou CNPJ sem pontuação. O CNPJ pode ter letras (IN RFB 2.229/2024). */
+export function limparDocumento(valor: string) {
+  return valor.toUpperCase().replace(/[^0-9A-Z]/g, "");
+}
+
 export function cpfValido(valor: string) {
   const cpf = apenasDigitos(valor);
   if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
@@ -19,13 +24,13 @@ export function cpfValido(valor: string) {
 }
 
 export function cnpjValido(valor: string) {
-  const cnpj = apenasDigitos(valor);
-  if (cnpj.length !== 14 || /^(\d)\1{13}$/.test(cnpj)) return false;
+  const cnpj = limparDocumento(valor);
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(cnpj) || /^(.)\1{13}$/.test(cnpj)) return false;
   const digito = (base: string) => {
     const pesos = base.length === 12
       ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
       : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const soma = pesos.reduce((acc, peso, i) => acc + Number(base[i]) * peso, 0);
+    const soma = pesos.reduce((acc, peso, i) => acc + (base.charCodeAt(i) - 48) * peso, 0);
     const resto = soma % 11;
     return resto < 2 ? 0 : 11 - resto;
   };

@@ -34,7 +34,12 @@ export default async function NotasPage() {
           <CardHeader>
             <CardTitle className="text-base">Importar nota de compra</CardTitle>
             <CardDescription>
-              Envie o XML que o fornecedor mandou por e-mail. Você confere os itens antes de entrar no estoque.
+              Envie o XML que o fornecedor mandou por e-mail. Você confere os itens antes de entrar no estoque. Com o Fiscal conectado, as
+              notas também chegam sozinhas em{" "}
+              <Link href="/fiscal/recebidas" className="underline">
+                Notas recebidas
+              </Link>
+              .
             </CardDescription>
           </CardHeader>
           <CardContent>

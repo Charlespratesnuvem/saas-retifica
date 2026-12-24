@@ -85,7 +85,7 @@ export const PAPEL_LABEL: Record<Papel, string> = {
   atendente: "Atendente",
   tecnico: "Técnico",
   financeiro: "Financeiro",
-  contador: "Contador (somente leitura)",
+  contador: "Contador (vê tudo e corrige dados fiscais)",
 };
 
 export const PAPEIS_CONVIDAVEIS = ["admin", "atendente", "tecnico", "financeiro", "contador"] as const;

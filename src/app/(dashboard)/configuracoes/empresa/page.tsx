@@ -15,7 +15,7 @@ export default function EmpresaPage() {
         <CardHeader>
           <CardTitle className="text-base">Cadastro</CardTitle>
           <CardDescription>
-            Endereço e código IBGE serão usados na emissão de NF-e e NFS-e.
+            Razão social, CNPJ, endereço e código IBGE saem nas notas fiscais. Inscrições e tributação ficam em Configuração fiscal.
           </CardDescription>
         </CardHeader>
         <CardContent>

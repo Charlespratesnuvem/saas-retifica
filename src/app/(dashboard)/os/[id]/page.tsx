@@ -15,6 +15,7 @@ import {
   type Etapa,
   type StatusOs,
 } from "@/lib/os";
+import { podeEmitir, podeVerFiscal } from "@/lib/notas";
 import { formatarDocumento, formatarPlaca, type TipoCliente } from "@/lib/validation/clientes";
 import { ETAPA_LEAD_LABEL, type EtapaLead } from "@/lib/vendas";
 import { podeMexer, podeVerFinanceiro } from "@/lib/financeiro";
@@ -27,6 +28,7 @@ import { DadosOsForm } from "./dados-form";
 import { EnviarFoto, FotoCard, type Foto } from "./fotos";
 import { Orcamento, type LinhaItem, type PecaCatalogo, type ServicoCatalogo } from "./orcamento";
 import { FinanceiroOs } from "./financeiro-os";
+import { NotasOs } from "./notas-os";
 import { SituacaoOrcamento } from "./situacao-orcamento";
 
 export const metadata: Metadata = { title: "Ordem de Serviço" };
@@ -410,6 +412,14 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
 
       {os.tipo === "normal" && podeVerFinanceiro(ctx.papel) && ["aprovada", "em_execucao", "pronta", "entregue"].includes(status) ? (
         <FinanceiroOs osId={os.id} podeGerar={podeMexer(ctx.papel, "receber")} />
+      ) : null}
+
+      {podeVerFiscal(ctx.papel) && status !== "cancelada" ? (
+        <NotasOs
+          osId={os.id}
+          podeGerar={podeEmitir(ctx.papel)}
+          faturavel={os.tipo === "normal" && ["pronta", "entregue"].includes(status)}
+        />
       ) : null}
 
       {!naRecepcao ? (

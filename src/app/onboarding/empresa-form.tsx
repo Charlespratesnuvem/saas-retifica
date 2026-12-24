@@ -29,7 +29,7 @@ export function EmpresaForm() {
         <Input id="razao_social" {...form.register("razao_social")} />
       </FormField>
       <FormField id="cnpj" label="CNPJ (opcional)" error={errors.cnpj?.message}>
-        <Input id="cnpj" inputMode="numeric" aria-invalid={!!errors.cnpj} {...form.register("cnpj")} />
+        <Input id="cnpj" aria-invalid={!!errors.cnpj} {...form.register("cnpj")} />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField id="telefone" label="Telefone (opcional)" error={errors.telefone?.message}>

@@ -36,7 +36,7 @@ export default async function ClientePage(props: PageProps<"/clientes/[id]">) {
   const { data: c } = await supabase
     .from("clientes")
     .select(
-      "id, tipo, nome, razao_social, cpf_cnpj, ie, email, telefone, whatsapp, cep, logradouro, numero, complemento, bairro, cidade, uf, codigo_ibge, observacoes, ativo",
+      "id, tipo, nome, razao_social, cpf_cnpj, ie, indicador_ie, im, email, telefone, whatsapp, cep, logradouro, numero, complemento, bairro, cidade, uf, codigo_ibge, observacoes, ativo",
     )
     .eq("id", id)
     .maybeSingle();
@@ -90,6 +90,8 @@ export default async function ClientePage(props: PageProps<"/clientes/[id]">) {
                 razao_social: v(c.razao_social),
                 cpf_cnpj: formatarDocumento(c.cpf_cnpj),
                 ie: v(c.ie),
+                indicador_ie: String(c.indicador_ie) as "1" | "2" | "9",
+                im: v(c.im),
                 email: v(c.email),
                 telefone: v(c.telefone),
                 whatsapp: v(c.whatsapp),

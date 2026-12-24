@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireEmpresa } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { listarGruposFiscais } from "../../estoque/pecas/grupos";
 import { NovoServico, ServicoItem, type ServicoLinha } from "./servicos-client";
 
 export const metadata: Metadata = { title: "Serviços e preços" };
@@ -13,9 +14,10 @@ function texto(v: number | string | null) {
 export default async function ServicosPage() {
   const ctx = await requireEmpresa();
   const supabase = await createClient();
+  const grupos = await listarGruposFiscais("servico");
   const { data } = await supabase
     .from("servicos")
-    .select("id, codigo, descricao, unidade, preco, preco_oficina, preco_frotista, ativo")
+    .select("id, codigo, descricao, unidade, preco, preco_oficina, preco_frotista, grupo_fiscal_id, ativo")
     .order("ativo", { ascending: false })
     .order("descricao");
   const podeEditar = ["owner", "admin"].includes(ctx.papel);
@@ -30,6 +32,7 @@ export default async function ServicosPage() {
       preco: texto(s.preco),
       preco_oficina: texto(s.preco_oficina),
       preco_frotista: texto(s.preco_frotista),
+      grupo_fiscal_id: s.grupo_fiscal_id ?? "",
     },
   }));
 
@@ -45,10 +48,10 @@ export default async function ServicosPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Novo serviço</CardTitle>
-            <CardDescription>Peças entram direto no orçamento; o cadastro de peças com estoque vem na próxima fase.</CardDescription>
+            <CardDescription>O grupo fiscal define o código de serviço que sai na NFS-e. As peças ficam em Estoque.</CardDescription>
           </CardHeader>
           <CardContent>
-            <NovoServico />
+            <NovoServico grupos={grupos} />
           </CardContent>
         </Card>
       ) : null}
@@ -67,7 +70,7 @@ export default async function ServicosPage() {
             </thead>
             <tbody>
               {linhas.map((s) => (
-                <ServicoItem key={s.id} servico={s} podeEditar={podeEditar} />
+                <ServicoItem key={s.id} servico={s} grupos={grupos} podeEditar={podeEditar} />
               ))}
             </tbody>
           </table>

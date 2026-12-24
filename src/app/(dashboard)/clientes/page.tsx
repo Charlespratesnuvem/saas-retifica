@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { apenasDigitos } from "@/lib/validation/documentos";
+import { apenasDigitos, limparDocumento } from "@/lib/validation/documentos";
 import {
   formatarDocumento,
   TIPOS_CLIENTE,
@@ -117,6 +117,8 @@ async function Lista({ filtros }: { filtros: Filtros }) {
     if (digitos.length >= 3) {
       condicoes.push(`cpf_cnpj.like.*${digitos}*`, `telefone.like.*${digitos}*`, `whatsapp.like.*${digitos}*`);
     }
+    const doc = limparDocumento(termo);
+    if (/[A-Z]/.test(doc) && /\d/.test(doc)) condicoes.push(`cpf_cnpj.like.*${doc}*`);
     query = query.or(condicoes.join(","));
   }
 

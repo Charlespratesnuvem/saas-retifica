@@ -31,6 +31,7 @@ export const PECA_VAZIA: PecaInput = {
   origem: "",
   cfop: "",
   csosn_cst: "",
+  grupo_fiscal_id: "",
   gtin: "",
   condicao: "novo",
   peso_kg: "",
@@ -41,16 +42,20 @@ export const PECA_VAZIA: PecaInput = {
 };
 
 export type ModeloOpcao = { id: string; nome: string };
+export type GrupoOpcao = { id: string; nome: string; padrao: boolean };
 
 export function PecaForm({
   id,
   valores,
   modelos,
+  grupos,
   podeEditar = true,
 }: {
   id?: string;
   valores?: PecaInput;
   modelos: ModeloOpcao[];
+  /** Grupos fiscais de peça ativos. */
+  grupos: GrupoOpcao[];
   podeEditar?: boolean;
 }) {
   const router = useRouter();
@@ -73,7 +78,7 @@ export function PecaForm({
   }
 
   const campo = (
-    nome: Exclude<keyof PecaInput, "modelos" | "condicao" | "origem" | "aplicacao">,
+    nome: Exclude<keyof PecaInput, "modelos" | "condicao" | "origem" | "aplicacao" | "grupo_fiscal_id">,
     label: string,
     props?: React.ComponentProps<"input">,
     hint?: string,
@@ -149,10 +154,27 @@ export function PecaForm({
           <h2 id="peca-sec-fiscal" className="text-sm font-semibold sm:col-span-6">
             Dados fiscais
           </h2>
+          <div className="sm:col-span-6">
+            <FormField
+              id="peca-grupo_fiscal_id"
+              label="Grupo fiscal"
+              error={errors.grupo_fiscal_id?.message}
+              hint="Define a tributação na nota. Na dúvida, deixe o padrão e peça ao contador para conferir."
+            >
+              <NativeSelect id="peca-grupo_fiscal_id" {...form.register("grupo_fiscal_id")}>
+                <option value="">Padrão ({grupos.find((g) => g.padrao)?.nome ?? "nenhum"})</option>
+                {grupos.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.nome}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FormField>
+          </div>
           <div className="sm:col-span-2">{campo("ncm", "NCM", { inputMode: "numeric" })}</div>
           <div className="sm:col-span-2">{campo("cest", "CEST", { inputMode: "numeric" })}</div>
-          {campo("cfop", "CFOP de venda", { inputMode: "numeric" })}
-          {campo("csosn_cst", "CST / CSOSN", { inputMode: "numeric" })}
+          {campo("cfop", "CFOP de venda", { inputMode: "numeric" }, "Vazio = do grupo")}
+          {campo("csosn_cst", "CST / CSOSN", { inputMode: "numeric" }, "Vazio = do grupo")}
           <div className="sm:col-span-6">
             <FormField id="peca-origem" label="Origem da mercadoria" error={errors.origem?.message}>
               <NativeSelect id="peca-origem" {...form.register("origem")}>
