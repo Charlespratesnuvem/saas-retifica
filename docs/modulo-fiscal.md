@@ -29,7 +29,7 @@ Cada empresa cola o token da própria conta. O app cadastra a empresa na Focus, 
 | --- | --- |
 | Desde 01/11/2026, ME e EPP do Simples emitem NFS-e só pelo Emissor Nacional, também por API (Resolução CGSN 191/2026) | NFS-e sai pelo modelo nacional (`/v2/nfsen`). Não há integração com sistema de prefeitura |
 | LC 116, item 14.03: recondicionamento de motores, exceto peças, que ficam sujeitas ao ICMS | Serviço vai na NFS-e; peça da retífica vai na NF-e; peça do cliente não entra em nota |
-| IBS e CBS do Simples entram no DAS em 01/01/2027. Na NF-e os campos novos (NT 2026.005) já são aceitos e passam a obrigatórios em 01/03/2027 | A partir de `ibs_cbs_desde` (padrão 01/01/2027) o sistema calcula e envia CST, cClassTrib e as alíquotas do Simples |
+| IBS e CBS do Simples entram no DAS em 01/01/2027. Na NF-e os campos novos (NT 2026.005) já são aceitos e passam a obrigatórios em 01/03/2027. Na NFS-e de serviços em geral, a obrigação começa em 01/01/2027 | A partir de `ibs_cbs_desde` (padrão 01/01/2027) o sistema calcula e envia CST, cClassTrib e as alíquotas do Simples |
 | A alíquota do Simples muda todo mês, pela receita de 12 meses (RBT12). A partir de 2027 a janela termina dois meses antes do mês da nota | O sistema calcula a alíquota efetiva sozinho a partir das receitas mensais |
 | CNPJ alfanumérico em uso desde julho de 2026 | Empresa, clientes, fornecedores e chaves de acesso aceitam letras |
 | Lei 12.741: tributos aproximados na nota | NFS-e leva o percentual do Simples; na NF-e o provedor calcula |
@@ -111,7 +111,9 @@ O contador deixa de ser somente leitura **apenas** nos dados fiscais, por pedido
 ## Fontes e pontos a conferir
 
 * Receita Federal, notícia de 14/08/2026 (Resolução CGSN 191/2026) e perguntas e respostas do CNPJ alfanumérico; Resolução CGSN 190/2026 no DOU (regras; as tabelas dos anexos foram lidas em fonte secundária). Documentação da Focus NFe.
-* **NFS-e a partir de 01/01/2027:** a NT 009 criou campos do Simples (`regApIBSCBSSN`, `cAtvSN`, `gTribSN`). Em 23/12/2026 a Focus ainda não documentava os nomes deles na API. O sistema já guarda e calcula os valores e envia os campos documentados. Falta ligar os novos quando a Focus publicar; até lá, a NFS-e pode ser rejeitada em 2027.
+* **NFS-e em 2027 (conferido em 24/12/2026):** o Ato Conjunto RFB/CGIBS 7/2026 manteve 01/01/2027 para o Simples destacar IBS e CBS na NFS-e de serviços em geral, caso do 14.03. O sistema já envia CST, cClassTrib e cIndOp a partir dessa data. Os campos próprios do Simples (`regApIBSCBSSN`, `cAtvSN`, `gTribSN`) são da release 4 da NT 009, que o cronograma oficial mostra em desenvolvimento, sem data. A Focus também não os documenta. Quando os dois publicarem, falta ligar esses campos. Não foi achada regra oficial de rejeição pela falta deles. O texto do ato foi lido em fontes secundárias, porque o site do DOU não abriu.
+* **NF-e em 2027:** a obrigação do Simples passou para 01/03/2027. O sistema já envia os campos a partir de `ibs_cbs_desde`, e o contador pode mudar essa data.
+* **Opção pelo regime regular do IBS e da CBS:** o sistema supõe que a empresa ficou no regime único, com IBS e CBS dentro do DAS. Quem optou pelo regime regular (prazo até 20/12/2026, segundo fonte secundária) não é atendido nesta fase. O contador confirma antes da produção.
 * **Testes:** feitos com um simulador (`tests/e2e/_focus.mjs`). A conta real só pode ser testada com o token e o certificado da empresa.
 * **NBS e cIndOp do item 14.03:** padrão `120013110` e `050101`, de fonte secundária. O contador confirma antes da produção.
 * **Autopeças:** o padrão é CSOSN 102. Peças com ICMS-ST (CSOSN 500, CFOP 5.405) e PIS/COFINS monofásico dependem do estado e do NCM: há um grupo pronto, e a escolha por peça é do contador.
