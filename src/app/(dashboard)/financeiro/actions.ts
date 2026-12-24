@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { invalido, mensagemDeErro, type ActionResult } from "@/lib/actions";
 import { PAPEIS_FINANCEIRO, PAPEIS_RECEBER } from "@/lib/financeiro";
 import { ErroCobranca } from "@/lib/cobranca/tipos";
+import { faturarDepois } from "@/lib/fiscal/faturamento";
 import { atualizarCobranca, cancelarCobranca, enviarCobranca } from "@/lib/cobranca/servico";
 import {
   baixaSchema,
@@ -65,7 +66,7 @@ export async function editarLancamento(input: EditarInput): Promise<ActionResult
 }
 
 export async function baixarLancamento(input: BaixaInput): Promise<ActionResult> {
-  await requireEmpresa(PAPEIS_RECEBER);
+  const ctx = await requireEmpresa(PAPEIS_RECEBER);
   const parsed = baixaSchema.safeParse(input);
   if (!parsed.success) return invalido(parsed.error);
   const d = parsed.data;
@@ -78,6 +79,7 @@ export async function baixarLancamento(input: BaixaInput): Promise<ActionResult>
     p_restante: d.restante ?? null,
   });
   if (error) return { ok: false, error: mensagemDeErro(error) };
+  faturarDepois(ctx.empresa.id);
   atualizar();
   return { ok: true, message: "Pagamento registrado." };
 }
@@ -111,12 +113,13 @@ export async function desfazerBaixa(input: MotivoInput): Promise<ActionResult> {
 }
 
 export async function cancelarLancamento(input: MotivoInput): Promise<ActionResult> {
-  await requireEmpresa(PAPEIS_RECEBER);
+  const ctx = await requireEmpresa(PAPEIS_RECEBER);
   const parsed = motivoSchema.safeParse(input);
   if (!parsed.success) return invalido(parsed.error);
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancelar_lancamento", { p_id: parsed.data.id, p_motivo: parsed.data.motivo });
   if (error) return { ok: false, error: mensagemDeErro(error) };
+  faturarDepois(ctx.empresa.id);
   atualizar();
   return { ok: true, message: "Conta cancelada." };
 }
@@ -179,6 +182,7 @@ export async function sincronizarCobranca(input: z.input<typeof idSchema>): Prom
   const parsed = idSchema.safeParse(input);
   if (!parsed.success) return invalido(parsed.error);
   if (!(await cobrancaVisivel(parsed.data.id))) return { ok: false, error: "Cobrança não encontrada." };
+  faturarDepois(ctx.empresa.id);
   return comServico(() => atualizarCobranca(ctx.empresa.id, parsed.data.id), "Situação atualizada.");
 }
 

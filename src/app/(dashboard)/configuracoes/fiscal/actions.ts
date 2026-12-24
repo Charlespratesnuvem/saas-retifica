@@ -266,6 +266,20 @@ export async function marcarConferido(): Promise<ActionResult> {
   return { ok: true, message: "Dados fiscais marcados como conferidos." };
 }
 
+export async function definirEmissaoAutomatica(ligada: boolean): Promise<ActionResult> {
+  const ctx = await requireEmpresa(PAPEIS_CONFIG_FISCAL);
+  if (typeof ligada !== "boolean") return { ok: false, error: "Opção inválida." };
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("fiscal_config")
+    .update({ emissao_automatica: ligada }, { count: "exact" })
+    .eq("tenant_id", ctx.empresa.id);
+  if (error) return { ok: false, error: mensagemDeErro(error) };
+  if (count === 0) return { ok: false, error: "Você não tem permissão para alterar a configuração fiscal." };
+  revalidatePath(CAMINHO);
+  return { ok: true, message: ligada ? "Emissão automática ligada." : "Emissão automática desligada. As notas saem só pelo botão." };
+}
+
 export async function definirAmbiente(ambiente: "homologacao" | "producao"): Promise<ActionResult> {
   await requireEmpresa(PAPEIS_CONTA_FISCAL);
   const supabase = await createClient();

@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { processarFaturamentos } from "./faturamento";
 import { atualizarNota, conferirCertificado, conferirNcms, sincronizarRecebidas } from "./servico";
 import { ErroFiscal } from "./tipos";
 
@@ -48,6 +49,11 @@ export async function rodarRotinaFiscal() {
   if (rodando) return;
   rodando = true;
   try {
+    try {
+      await processarFaturamentos();
+    } catch (e) {
+      console.error("[faturamento] rotina", e);
+    }
     await acompanharNotas();
     const { data, error } = await createAdminClient().rpc("fiscal_reservar_sincronizacao", { p_intervalo: "6 hours", p_limite: 5 });
     if (error) throw new Error(`reservar: ${error.message}`);

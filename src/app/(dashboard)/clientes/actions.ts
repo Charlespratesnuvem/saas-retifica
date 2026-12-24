@@ -173,19 +173,21 @@ function linhaMotor(d: z.output<typeof motorSchema>) {
   };
 }
 
-export async function criarMotor(input: MotorInput): Promise<ActionResult> {
+export async function criarMotor(input: MotorInput): Promise<ActionResult<{ id: string }>> {
   await requireEmpresa(PAPEIS_CADASTRO);
   const parsed = motorSchema.safeParse(input);
   if (!parsed.success) return invalido(parsed.error);
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("motores")
-    .insert({ cliente_id: parsed.data.cliente_id, ...linhaMotor(parsed.data) });
+    .insert({ cliente_id: parsed.data.cliente_id, ...linhaMotor(parsed.data) })
+    .select("id")
+    .single();
   if (error) return { ok: false, error: mensagemDeErro(error) };
 
   revalidatePath(`/clientes/${parsed.data.cliente_id}`);
-  return { ok: true, message: "Motor cadastrado." };
+  return { ok: true, message: "Motor cadastrado.", data: { id: data.id } };
 }
 
 export async function atualizarMotor(id: string, input: MotorInput): Promise<ActionResult> {
