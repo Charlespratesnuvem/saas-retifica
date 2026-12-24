@@ -35,7 +35,7 @@ async function esperar(teste, msg) {
 }
 
 async function simularConsultas(p) {
-  const estado = { viacepFora: false, ceps: 0 };
+  const estado = { viacepFora: false, semIbge: false, ceps: 0 };
   await p.route('https://viacep.com.br/**', (r) => {
     if (estado.viacepFora) return r.abort();
     estado.ceps++;
@@ -45,7 +45,7 @@ async function simularConsultas(p) {
     return r.fulfill({ json: partes[1] === '99999999' ? { erro: 'true' } : e });
   });
   await p.route('https://brasilapi.com.br/**', (r) => r.request().url().includes('/cep/')
-    ? r.fulfill({ json: { cep: '01310100', state: 'SP', city: 'São Paulo', neighborhood: 'Bela Vista', street: 'Avenida Paulista' } })
+    ? r.fulfill({ json: { cep: '01310100', state: 'SP', city: 'São Paulo', neighborhood: 'Bela Vista', street: 'Avenida Paulista', ...(estado.semIbge ? {} : { ibge: { city: '3550308', state: '35' } }) } })
     : r.fulfill({ json: { razao_social: 'OFICINA DO ZE LTDA', nome_fantasia: 'OFICINA DO ZE', descricao_situacao_cadastral: 'ATIVA', descricao_tipo_de_logradouro: 'RUA', logradouro: 'DAS FLORES', numero: '55', complemento: '', bairro: 'CENTRO', municipio: 'SAO PAULO', codigo_municipio_ibge: 3550308, uf: 'SP', cep: '01001000', ddd_telefone_1: '1133334444', email: null } }));
   return estado;
 }
@@ -110,7 +110,12 @@ async function levarAtePronta(p, urlOs) {
   await p.getByText('CEP não encontrado.', { exact: false }).waitFor();
   consultas.viacepFora = true;
   await p.fill('#cep', '01310-200'); await p.press('#cep', 'Tab');
-  await p.getByText('informe o número e o código IBGE', { exact: false }).or(p.getByText('Informe o número e o código IBGE', { exact: false })).waitFor();
+  await p.getByText('Endereço preenchido. Falta o número.').waitFor();
+  exigir(await p.inputValue('#codigo_ibge') === '3550308', 'IBGE pelo serviço reserva');
+  consultas.semIbge = true;
+  await p.fill('#cep', '01310-300'); await p.press('#cep', 'Tab');
+  await p.getByText('Informe o número e o código IBGE', { exact: false }).waitFor();
+  exigir(await p.inputValue('#codigo_ibge') === '', 'ficou o IBGE do CEP anterior');
   consultas.viacepFora = false;
   await p.fill('#numero', '1000');
   await p.getByRole('button', { name: 'Não sei o CEP' }).click();

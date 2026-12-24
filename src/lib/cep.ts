@@ -23,8 +23,8 @@ async function lerJson(url: string) {
 
 /**
  * Consulta o CEP direto do navegador: ViaCEP e, se ele não responder,
- * BrasilAPI (que não traz o código IBGE; ele é completado depois pelo ViaCEP
- * ou digitado). Os dois são públicos e gratuitos.
+ * BrasilAPI (que às vezes não traz o código IBGE; nesse caso ele é digitado).
+ * Os dois são públicos e gratuitos.
  */
 export async function buscarCep(cep: string): Promise<ResultadoCep> {
   const digitos = apenasDigitos(cep);
@@ -60,7 +60,7 @@ export async function buscarCep(cep: string): Promise<ResultadoCep> {
           bairro: texto(d.neighborhood),
           cidade: texto(d.city),
           uf: texto(d.state),
-          codigo_ibge: "",
+          codigo_ibge: texto((d.ibge as { city?: unknown } | undefined)?.city),
         },
       };
     }
