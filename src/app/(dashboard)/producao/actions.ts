@@ -72,6 +72,16 @@ export async function marcarPecaChegou(osId: string): Promise<ActionResult> {
   return { ok: true, message: "Peça recebida. A OS voltou para a produção." };
 }
 
+export async function conferirLancamento(osId: string, id: string): Promise<ActionResult> {
+  await requireEmpresa(PAPEIS_BALCAO);
+  if (!z.uuid().safeParse(osId).success || !z.uuid().safeParse(id).success) return { ok: false, error: "Lançamento inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("conferir_lancamento", { p_id: id });
+  if (error) return { ok: false, error: mensagemDeErro(error) };
+  atualizar(osId);
+  return { ok: true, message: "Lançamento conferido." };
+}
+
 export async function devolverParaAnalise(input: z.input<typeof devolverSchema>): Promise<ActionResult> {
   await requireEmpresa(PAPEIS);
   const p = devolverSchema.safeParse(input);

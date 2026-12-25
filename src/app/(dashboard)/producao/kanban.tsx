@@ -29,6 +29,8 @@ export type CartaoOs = OsNoQuadro & {
   faltaPeca: { desde: string; nota: string } | null;
   recusado: boolean;
   pagamento: "pago" | "a_receber" | "vencido" | null;
+  /** Há lançamento do app que não pôde ser aplicado. */
+  conferir: boolean;
 };
 
 const PAGAMENTO = {
@@ -183,6 +185,11 @@ function Cartao({
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-1 text-xs">
+        {c.conferir ? (
+          <Link href={`/os/${c.id}#conferir`} className="rounded border border-red-500 px-1 font-medium text-red-700 hover:underline dark:text-red-300">
+            Conferir
+          </Link>
+        ) : null}
         {naFila ? <Etiqueta>Na fila</Etiqueta> : null}
         {c.recusado ? <Etiqueta cor="border-red-500 text-red-700 dark:text-red-300">Cliente recusou</Etiqueta> : null}
         {c.naoAutorizada ? <Etiqueta cor="border-red-500 text-red-700 dark:text-red-300">Não autorizado</Etiqueta> : null}
