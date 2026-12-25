@@ -12,7 +12,7 @@ type Props = {
 /** Rótulo + campo + mensagem de erro, com ligação acessível entre eles. */
 export function FormField({ id, label, error, hint, children }: Props) {
   return (
-    <div className="grid gap-2">
+    <div className="grid content-start gap-2">
       <Label htmlFor={id}>{label}</Label>
       {children}
       {hint && !error ? <p className="text-xs text-muted-foreground">{hint}</p> : null}

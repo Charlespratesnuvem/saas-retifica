@@ -45,6 +45,13 @@ const linhasDaConta = (c: Awaited<ReturnType<typeof contaAberta>>): [string, str
   ...(c.quem ? ([[c.tipo === "receber" ? "Cliente" : "Fornecedor", c.quem]] as [string, string][]) : []),
 ];
 
+/** Com a emissão automática ligada, pagamento ou OS pronta podem emitir nota, e isso precisa estar no cartão. */
+async function avisoDeNotas(sb: Supabase): Promise<[string, string][]> {
+  const { data: c, error } = await sb.from("fiscal_config").select("emissao_automatica").maybeSingle();
+  if (error) throw new Error(`fiscal: ${error.message}`);
+  return c?.emissao_automatica ? [["Notas fiscais", "A emissão automática está ligada: as notas da OS podem ser emitidas ao confirmar."]] : [];
+}
+
 async function osPorNumero(sb: Supabase, numero: number) {
   const { data: o, error } = await sb
     .from("ordens_servico")
@@ -127,6 +134,7 @@ export const ACOES = {
               : d.valor > c.valor
                 ? ([["Diferença", `${moeda(d.valor - c.valor)} de juros`]] as [string, string][])
                 : []),
+            ...(c.origem === "os" ? await avisoDeNotas(sb) : []),
           ],
         },
       };
@@ -227,6 +235,7 @@ export const ACOES = {
             ["Situação", `de ${STATUS_OS_LABEL[o.status]} para ${STATUS_OS_LABEL[d.para]}`],
             ...(d.observacao ? ([["Observação", d.observacao]] as [string, string][]) : []),
             ["Atenção", "Estoque e contas ligados a esta mudança são atualizados junto, como na tela da OS."],
+            ...(d.para === "pronta" || d.para === "entregue" ? await avisoDeNotas(sb) : []),
           ],
         },
       };

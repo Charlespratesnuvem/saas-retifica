@@ -21,11 +21,13 @@ function MotorForm({
   valores,
   modelos,
   aoSalvar,
+  rotulo = "Cadastrar motor",
 }: {
   id?: string;
   valores: MotorInput;
   modelos: Modelo[];
-  aoSalvar?: () => void;
+  aoSalvar?: (id?: string) => void;
+  rotulo?: string;
 }) {
   const form = useForm<MotorInput, unknown, z.output<typeof motorSchema>>({
     resolver: zodResolver(motorSchema),
@@ -37,10 +39,14 @@ function MotorForm({
   // O servidor valida de novo; envia os valores digitados, não os convertidos.
   async function onSubmit() {
     const values = form.getValues();
-    const resultado = id ? await atualizarMotor(id, values) : await criarMotor(values);
-    if (tratarResultado(resultado, form.setError)) {
-      if (!id) form.reset(valores);
-      aoSalvar?.();
+    if (id) {
+      if (tratarResultado(await atualizarMotor(id, values), form.setError)) aoSalvar?.();
+      return;
+    }
+    const resultado = await criarMotor(values);
+    if (tratarResultado(resultado, form.setError) && resultado.ok) {
+      form.reset(valores);
+      aoSalvar?.(resultado.data?.id);
     }
   }
 
@@ -79,10 +85,10 @@ function MotorForm({
       </fieldset>
       <div className="flex gap-2">
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Salvando…" : id ? "Salvar motor" : "Cadastrar motor"}
+          {isSubmitting ? "Salvando…" : id ? "Salvar motor" : rotulo}
         </Button>
         {id && aoSalvar ? (
-          <Button type="button" variant="ghost" onClick={aoSalvar}>
+          <Button type="button" variant="ghost" onClick={() => aoSalvar()}>
             Cancelar
           </Button>
         ) : null}
@@ -91,9 +97,18 @@ function MotorForm({
   );
 }
 
-export function NovoMotor({ clienteId, modelos }: { clienteId: string; modelos: Modelo[] }) {
+export function NovoMotor({
+  clienteId,
+  modelos,
+  aoCriar,
+}: {
+  clienteId: string;
+  modelos: Modelo[];
+  aoCriar?: (id?: string) => void;
+}) {
   return (
     <MotorForm
+      aoSalvar={aoCriar}
       modelos={modelos}
       valores={{
         cliente_id: clienteId,

@@ -66,6 +66,8 @@ Fora do escopo: PGDAS-D, geração do DAS e mudança automática de lei. O Integ
 * **Forma de pagamento:** o rascunho da NF-e nasce como pagamento posterior e pode ser mudado na nota.
 * **Numeração:** a da NFS-e fica no sistema. A da NF-e é da Focus: a tela só envia série e próximo número.
 
+A emissão automática e o botão Faturar OS estão em `docs/modulo-faturamento.md`.
+
 ## Situações
 
 `rascunho` → `processando` → `autorizada` → `cancelada`, ou `processando` → `rejeitada` → (corrige) → `processando`.

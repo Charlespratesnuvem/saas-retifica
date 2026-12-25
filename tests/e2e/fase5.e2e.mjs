@@ -167,6 +167,7 @@ function xmlNota(chave, cnpj) {
 
   const { urlOs, urlCliente } = await osPronta(p);
   await abrir(p, urlOs);
+  await p.getByText('Só criar os rascunhos, para conferir antes').click();
   await p.getByRole('button', { name: 'Gerar notas da OS' }).click();
   await toast(p, '2 rascunhos criados. Confira e envie.');
   await abrir(p, urlOs);
@@ -341,7 +342,8 @@ function xmlNota(chave, cnpj) {
     await p.getByRole('button', { name: 'Ligar produção' }).click(); await p.getByRole('button', { name: 'Confirmar' }).click();
     await toastLike(p, /Produção ligada/);
     await abrir(p, urlOs);
-    await p.getByRole('button', { name: 'Gerar notas da OS' }).click();
+    await p.getByText('Só criar os rascunhos, para conferir antes').click();
+  await p.getByRole('button', { name: 'Gerar notas da OS' }).click();
     await toast(p, '2 rascunhos criados. Confira e envie.');
     await abrir(p, '/fiscal?situacao=rascunho');
     await p.getByRole('link', { name: /NF-e de peças/ }).click();

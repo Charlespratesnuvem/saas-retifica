@@ -4,6 +4,7 @@ import Link from "next/link";
 import { requireEmpresa } from "@/lib/auth";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AvisoPermissao } from "./aviso-permissao";
+import { Conferencias } from "./conferencias";
 
 export const metadata: Metadata = { title: "Painel" };
 
@@ -16,6 +17,9 @@ export default function PainelPage() {
       <Suspense>
         <AvisoPermissao />
       </Suspense>
+      <Suspense>
+        <Conferencias />
+      </Suspense>
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader>
@@ -24,7 +28,7 @@ export default function PainelPage() {
                 Ordens de Serviço
               </Link>
             </CardTitle>
-            <CardDescription>Abertura, conferência e fotos da recepção. Kanban de chão de fábrica em seguida.</CardDescription>
+            <CardDescription>Abra a OS com cliente e motor na mesma tela e acompanhe até a entrega.</CardDescription>
           </CardHeader>
         </Card>
         <Card>
@@ -39,8 +43,12 @@ export default function PainelPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Análise Dimensional e Diagnóstico</CardTitle>
-            <CardDescription>Chega na Fase 1, com fichas de tolerância por modelo de motor.</CardDescription>
+            <CardTitle className="text-base">
+              <Link href="/producao" className="hover:underline">
+                Produção
+              </Link>
+            </CardTitle>
+            <CardDescription>Etapas da oficina, da desmontagem à expedição, com responsável e tempo.</CardDescription>
           </CardHeader>
         </Card>
       </div>

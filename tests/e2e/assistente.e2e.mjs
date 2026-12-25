@@ -113,7 +113,7 @@ async function abrirOs(p) {
       await cartao.getByRole('button', { name: 'Confirmar' }).click();
       await cartao.getByText('Feito', { exact: true }).waitFor();
       await repetido.click();
-      await toastLike(outra, /já foi decidida/);
+      await outra.getByTestId('proposta').first().getByText(/já foi decidida/).waitFor();
       await abrir(outra, '/financeiro?tipo=pagar');
       await outra.getByRole('link', { name: 'Conta de luz' }).waitFor();
       if ((await outra.getByRole('link', { name: 'Conta de luz' }).count()) !== 1) throw new Error('conta lançada mais de uma vez');
@@ -180,7 +180,8 @@ async function abrirOs(p) {
       step('falha devolve a pergunta e não trava a conversa');
       await p.getByLabel('Pergunta').fill('falhe agora');
       await p.getByRole('button', { name: 'Enviar', exact: true }).click();
-      await toastLike(p, /Anthropic não respondeu/);
+      await p.getByRole('alert').filter({ hasText: 'Anthropic não respondeu' }).waitFor();
+      await shot(p, 'erro');
       if ((await p.getByLabel('Pergunta').inputValue()) !== 'falhe agora') throw new Error('a pergunta se perdeu');
       await perguntar(p, 'Deu certo?', 'Sim, a conta foi lançada.');
       await semLaudo(p, '/assistente');

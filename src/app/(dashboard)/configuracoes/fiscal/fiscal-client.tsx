@@ -12,6 +12,7 @@ import { CSOSN, CSOSN_LABEL } from "@/lib/notas";
 import {
   conectarFiscal,
   definirAmbiente,
+  definirEmissaoAutomatica,
   enviarCertificado,
   inutilizar,
   marcarConferido,
@@ -89,6 +90,14 @@ export function Ambiente({ producao }: { producao: boolean }) {
   ) : (
     <BotaoAcao acao={() => definirAmbiente("producao")} confirmar="Ligar a produção? As próximas notas terão valor fiscal." variante="default">
       Ligar produção
+    </BotaoAcao>
+  );
+}
+
+export function EmissaoAutomatica({ ligada }: { ligada: boolean }) {
+  return (
+    <BotaoAcao acao={() => definirEmissaoAutomatica(!ligada)}>
+      {ligada ? "Desligar emissão automática" : "Ligar emissão automática"}
     </BotaoAcao>
   );
 }

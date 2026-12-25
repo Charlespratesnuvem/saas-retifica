@@ -14,6 +14,7 @@ import {
   Conectar,
   Conferido,
   DadosFiscais,
+  EmissaoAutomatica,
   Grupos,
   Inutilizar,
   NumeracaoNfe,
@@ -115,6 +116,12 @@ export default async function ConfigFiscalPage() {
             <li>
               Dados fiscais: {c.conferido_em ? `conferidos em ${dataBr(c.conferido_em, true)}` : "ainda não conferidos pelo contador"}
             </li>
+            <li>
+              Emissão automática:{" "}
+              {c.emissao_automatica
+                ? "ligada. A nota sai sozinha quando a OS pronta é paga, ou na entrega se ainda não foi paga"
+                : "desligada. As notas saem só pelo botão Faturar OS"}
+            </li>
             {conectado ? (
               <li>
                 Última conferência automática: {c.sincronizado_em ? dataBr(c.sincronizado_em, true) : "ainda não rodou"}
@@ -124,6 +131,7 @@ export default async function ConfigFiscalPage() {
           </ul>
           <div className="flex flex-wrap gap-2">
             {configura && !c.conferido_em ? <Conferido /> : null}
+            {configura ? <EmissaoAutomatica ligada={c.emissao_automatica} /> : null}
             {conecta ? <Ambiente producao={producao} /> : null}
           </div>
           {conectado && configura ? <AcoesConexao /> : null}

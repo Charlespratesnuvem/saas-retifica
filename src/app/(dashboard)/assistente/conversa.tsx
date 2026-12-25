@@ -3,12 +3,10 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Send } from "lucide-react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { tratarResultado } from "@/lib/form";
 import type { ActionResult } from "@/lib/actions";
 import type { ResumoAcao } from "@/lib/assistente/acoes";
 import { confirmarAcao, recusarAcao } from "./actions";
@@ -61,6 +59,8 @@ export function Conversa({ id, mensagens, acoes }: { id: string | null; mensagen
   const [texto, setTexto] = useState("");
   const [enviada, setEnviada] = useState<string | null>(null);
   const [andamento, setAndamento] = useState("");
+  // Na própria conversa: o aviso flutuante cobriria o botão de enviar.
+  const [erro, setErro] = useState<string | null>(null);
   const [atualizando, startTransition] = useTransition();
   const fim = useRef<HTMLDivElement>(null);
   const ocupado = enviada !== null || atualizando;
@@ -73,6 +73,7 @@ export function Conversa({ id, mensagens, acoes }: { id: string | null; mensagen
     const p = pergunta.trim();
     if (!p || ocupado) return;
     setTexto("");
+    setErro(null);
     setEnviada(p);
     setAndamento("Pensando");
     const r = await enviarPergunta(id, p, setAndamento).catch((): EventoResposta => ({ tipo: "erro", texto: FALHA }));
@@ -86,7 +87,7 @@ export function Conversa({ id, mensagens, acoes }: { id: string | null; mensagen
     }
     setEnviada(null);
     setTexto(p);
-    if (r.tipo === "erro") toast.error(r.texto);
+    if (r.tipo === "erro") setErro(r.texto);
   }
 
   // Cada cartão aparece logo depois da resposta que o propôs. As mensagens e os
@@ -133,12 +134,17 @@ export function Conversa({ id, mensagens, acoes }: { id: string | null; mensagen
       </div>
 
       <form
-        className="sticky bottom-0 flex items-end gap-2 border-t bg-background py-3"
+        className="sticky bottom-0 flex flex-wrap items-end gap-2 border-t bg-background py-3"
         onSubmit={(e) => {
           e.preventDefault();
           void perguntar(texto);
         }}
       >
+        {erro ? (
+          <p role="alert" className="w-full text-sm text-destructive">
+            {erro}
+          </p>
+        ) : null}
         <Textarea
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
@@ -152,7 +158,7 @@ export function Conversa({ id, mensagens, acoes }: { id: string | null; mensagen
           rows={2}
           placeholder="Escreva sua pergunta"
           aria-label="Pergunta"
-          className="min-h-12 resize-none text-base md:text-sm"
+          className="min-h-12 flex-1 resize-none text-base md:text-sm"
         />
         <Button type="submit" size="icon" aria-label="Enviar" disabled={ocupado || !texto.trim()}>
           <Send aria-hidden className="size-4" />
@@ -175,7 +181,12 @@ const STATUS: Record<Exclude<AcaoTela["status"], "pendente">, { label: string; v
 
 function CartaoAcao({ acao }: { acao: AcaoTela }) {
   const [pendente, startTransition] = useTransition();
-  const decidir = (f: (id: string) => Promise<ActionResult>) => startTransition(async () => void tratarResultado(await f(acao.id)));
+  const [erro, setErro] = useState<string | null>(null);
+  const decidir = (f: (id: string) => Promise<ActionResult>) =>
+    startTransition(async () => {
+      const r = await f(acao.id);
+      setErro(r.ok ? null : r.error);
+    });
   return (
     <Card data-testid="proposta">
       <CardContent className="grid gap-3 p-4 text-sm">
@@ -200,9 +211,9 @@ function CartaoAcao({ acao }: { acao: AcaoTela }) {
         ) : (
           <div className="grid justify-items-start gap-1">
             <Badge variant={STATUS[acao.status].variante}>{STATUS[acao.status].label}</Badge>
-            {acao.erro ? <p className="text-destructive">{acao.erro}</p> : null}
           </div>
         )}
+        {(acao.erro ?? erro) ? <p className="text-destructive">{acao.erro ?? erro}</p> : null}
       </CardContent>
     </Card>
   );

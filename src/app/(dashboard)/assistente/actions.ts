@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PAPEIS_ASSISTENTE } from "@/lib/relatorio";
 import { uuidSchema } from "@/lib/validation/schemas";
 import { executarAcao, type TipoAcao } from "@/lib/assistente/acoes";
+import { faturarDepois } from "@/lib/fiscal/faturamento";
 
 const VALIDADE = 24 * 3_600_000;
 
@@ -47,6 +48,8 @@ export async function confirmarAcao(id: string): Promise<ActionResult> {
     .eq("tenant_id", acao.tenantId)
     .eq("id", id);
   if (error) console.error("[assistente] resultado", id, error);
+  // Como nas telas: pagamento ou OS pronta podem ter posto notas na fila.
+  if (!erro && (acao.tipo === "baixar_conta" || acao.tipo === "avancar_os")) faturarDepois(acao.tenantId);
   revalidatePath("/", "layout");
   return erro ? { ok: false, error: erro } : { ok: true, message: "Feito." };
 }
