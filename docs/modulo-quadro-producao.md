@@ -28,8 +28,8 @@ A coluna é calculada a partir da situação da OS, da etapa e dos campos novos.
 
 | Onde | Mudança |
 | --- | --- |
-| `ordens_servico` | `entrada` (`completa`, `autorizada`), `aguardando_pecas_desde`, `aguardando_pecas_nota`, `faturada_em`, `contato_proximo_em` |
-| `quadro_config` (nova, uma por empresa) | `usa_desmontagem`, `usa_montagem`, `dias_contato` (padrão 1, 3, 7), `dias_decisao` (padrão 15) |
+| `ordens_servico` | `entrada` (`completa`, `autorizada`), `aguardando_pecas_desde`, `aguardando_pecas_nota`, `faturada_em`, `contato_proximo_em`, `numero_externo` (número da OS no Master Key, opcional, único por empresa quando preenchido) |
+| `quadro_config` (nova, uma por empresa) | `usa_desmontagem`, `usa_montagem`, `usa_numero_externo` (nasce ligado enquanto a oficina usa o Master Key), `dias_contato` (padrão 1, 3, 7), `dias_decisao` (padrão 15) |
 | `os_contatos` (nova) | `os_id`, `resultado` (`nao_atendeu`, `vai_pensar`, `retornar_em`, `autorizou`, `recusou`), `observacao`, `retornar_em`, `user_id`, `created_at` |
 
 Tabelas novas com `tenant_id`, RLS, escrita só por função e teste de isolamento.
@@ -47,6 +47,7 @@ Tabelas novas com `tenant_id`, RLS, escrita só por função e teste de isolamen
 
 * `/producao`: nove colunas, aviso de entradas, botões "Ligar hoje" e "Não autorizados".
 * `/os/nova`: pergunta inicial e entrada curta.
+* `/os` e cartão do quadro: mostram e buscam pelo número no Master Key.
 * `/painel`: resumo da lista "ligar hoje".
 * `/configuracoes/quadro`: etapas opcionais e prazos.
 
