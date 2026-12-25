@@ -69,12 +69,12 @@ export type Etapa = (typeof ETAPAS)[number];
 export const ETAPA_LABEL: Record<Etapa | "recepcao", string> = {
   recepcao: "Recepção",
   desmontagem: "Desmontagem",
-  lavagem_quimica: "Lavagem química",
-  analise_dimensional: "Análise Dimensional",
+  lavagem_quimica: "Lavação",
+  analise_dimensional: "Diagnóstico",
   usinagem: "Usinagem",
   montagem: "Montagem",
-  controle_qualidade: "Controle de qualidade",
-  expedicao: "Pronto / Expedição",
+  controle_qualidade: "Conferência",
+  expedicao: "Pronto",
 };
 
 export function numeroOs(n: number | string) {
@@ -93,18 +93,6 @@ export function dataBr(iso: string | null | undefined, comHora = false) {
   });
 }
 
-/** Etapas para onde a OS pode ir no Kanban (o banco confere de novo em mover_etapa). */
-export function destinosPermitidos(status: StatusOs, etapa: Etapa | null): Etapa[] {
-  const idx = (e: Etapa) => ETAPAS.indexOf(e);
-  const atual = etapa ? idx(etapa) : -1;
-  let faixa: Etapa[] = [];
-  if (status === "em_analise") faixa = ETAPAS.slice(0, 3);
-  else if (status === "aprovada") faixa = ["usinagem"];
-  else if (status === "em_execucao") faixa = ETAPAS.slice(3);
-  else if (status === "pronta") faixa = ETAPAS.slice(3, 6);
-  return faixa.filter((e) => idx(e) !== atual);
-}
-
 /** "3 h 20 min", "2 d 4 h", "15 min". */
 export function duracaoDesde(iso: string, agora = Date.now()) {
   const min = Math.max(0, Math.floor((agora - new Date(iso).getTime()) / 60000));
@@ -112,4 +100,11 @@ export function duracaoDesde(iso: string, agora = Date.now()) {
   const h = Math.floor(min / 60);
   if (h < 24) return `${h} h ${min % 60} min`;
   return `${Math.floor(h / 24)} d ${h % 24} h`;
+}
+
+export type EntradaOs = "completa" | "autorizada";
+
+/** Situações seguintes de uma OS; o serviço já autorizado pula a análise. */
+export function proximosStatus(status: StatusOs, entrada: EntradaOs): StatusOs[] {
+  return status === "recebida" && entrada === "autorizada" ? ["aprovada", "em_analise"] : PROXIMOS_STATUS[status];
 }

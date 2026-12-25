@@ -37,6 +37,13 @@ async function avancar(p, destino) {
   await p.click('button[type=submit]');
   await p.waitForURL('**/painel');
 
+  await abrir(p, '/configuracoes/quadro');
+  await p.getByLabel('Desmontagem, antes da Lavação').check();
+  await p.getByLabel('Montagem, entre a Usinagem e a Conferência').check();
+  await p.getByRole('button', { name: 'Salvar' }).click();
+  await toast(p, 'Quadro atualizado.');
+  step('etapas opcionais ligadas');
+
   await abrir(p, '/configuracoes/motores');
   await p.getByRole('link', { name: 'Ficha técnica de Cummins 6BT 5.9' }).click();
   await p.waitForURL(/motores\/[0-9a-f-]{36}$/); await p.waitForLoadState('networkidle');
@@ -81,9 +88,9 @@ async function avancar(p, destino) {
   // Kanban na análise
   await abrir(p, '/producao');
   await emColuna(p, 'Desmontagem');
-  await avancar(p, 'Lavagem química');
-  await avancar(p, 'Análise Dimensional');
-  if (!(await p.getByRole('button', { name: 'Sem próxima etapa' }).first().isDisabled())) {
+  await avancar(p, 'Lavação');
+  await avancar(p, 'Diagnóstico');
+  if (await p.getByRole('button', { name: /^Avançar OS 00001/ }).count()) {
     throw new Error('sem aprovação o cartão não pode ir para a usinagem');
   }
   step('Kanban: desmontagem → lavagem → análise; usinagem bloqueada sem aprovação');
@@ -97,7 +104,7 @@ async function avancar(p, destino) {
   await anon.reload(); await anon.waitForLoadState('networkidle');
   await anon.locator('img').first().waitFor();
   if ((await anon.locator('img').count()) !== 1) throw new Error('portal deveria mostrar só a foto liberada');
-  await anon.locator('li', { hasText: 'Análise Dimensional' }).first().waitFor();
+  await anon.locator('li', { hasText: 'Diagnóstico (agora)' }).first().waitFor();
   step('foto liberada aparece no portal');
 
   // Análise e aprovação
@@ -123,22 +130,25 @@ async function avancar(p, destino) {
 
   // Kanban na execução, com retrabalho
   await abrir(p, '/producao');
-  await emColuna(p, 'Análise Dimensional');
-  await avancar(p, 'Usinagem');
+  await emColuna(p, 'Usinagem');
+  await coluna(p, 'Usinagem').getByText('Na fila').waitFor();
+  await p.getByRole('button', { name: 'Começar OS 00001' }).click();
+  await coluna(p, 'Usinagem').getByText('Na fila').waitFor({ state: 'detached' });
+  await p.waitForLoadState('networkidle');
   await avancar(p, 'Montagem');
   await p.getByRole('button', { name: 'Voltar OS 00001 para Usinagem' }).click();
   await emColuna(p, 'Usinagem');
   await coluna(p, 'Usinagem').getByText('Retrabalho').waitFor();
   await p.waitForLoadState('networkidle');
   await avancar(p, 'Montagem');
-  await avancar(p, 'Controle de qualidade');
-  await avancar(p, 'Pronto / Expedição');
-  await coluna(p, 'Pronto / Expedição').getByText('Pronta', { exact: true }).waitFor();
+  await avancar(p, 'Conferência');
+  await avancar(p, 'Pronto, a faturar');
+  await coluna(p, 'Pronto, a faturar').getByText('A receber', { exact: true }).waitFor();
   await shot(p, '01-kanban');
-  step('Kanban: usinagem → montagem → volta (retrabalho) → controle → expedição = pronta');
+  step('Kanban: usinagem → montagem → volta (retrabalho) → conferência → pronto, a faturar');
 
   await anon.reload(); await anon.waitForLoadState('networkidle');
-  await anon.getByTestId('situacao').filter({ hasText: 'Pronta · Pronto / Expedição' }).waitFor();
+  await anon.getByTestId('situacao').filter({ hasText: 'Pronta · Pronto' }).waitFor();
   await anon.getByText('Seu motor está pronto para retirada.').waitFor();
   await shot(anon, '02-portal');
   step('portal mostra o motor pronto');
@@ -148,8 +158,14 @@ async function avancar(p, destino) {
   await p.getByText('Entregue', { exact: true }).first().waitFor();
   await p.getByRole('cell', { name: /Montagem/ }).first().waitFor();
   await abrir(p, '/producao');
-  if (await p.locator('article[aria-label="OS 00001"]').count()) throw new Error('OS entregue continua no Kanban');
-  step('entregue sai do Kanban; tempos por etapa na OS');
+  await coluna(p, 'Pronto, a faturar').getByText('Já entregue').waitFor();
+  await abrir(p, urlOs.replace(BASE, ''));
+  await p.getByLabel('Emitir as notas fiscais agora').uncheck();
+  await p.getByRole('button', { name: 'Faturar OS' }).click();
+  await p.getByText('OS faturada.').first().waitFor();
+  await abrir(p, '/producao');
+  if (await p.locator('article[aria-label="OS 00001"]').count()) throw new Error('OS entregue e faturada continua no quadro');
+  step('entregue sem faturar fica no quadro; faturada, sai');
 
   await abrir(p, '/producao/relatorio');
   await p.getByRole('heading', { name: 'Paulo Produção' }).waitFor();

@@ -12,16 +12,23 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/form-field";
 import { tratarResultado } from "@/lib/form";
 import { apenasDigitos, cpfValido, limparDocumento } from "@/lib/validation/documentos";
-import { formatarDocumento, type ClienteInput } from "@/lib/validation/clientes";
+import { formatarDocumento, type ClienteInput, type TipoCliente } from "@/lib/validation/clientes";
 import { novaOsSchema, type NovaOsInput } from "@/lib/validation/os";
 import { CLIENTE_VAZIO, ClienteForm } from "../../clientes/cliente-form";
 import { NovoMotor, type Modelo } from "../../clientes/[id]/motores-client";
-import { buscarClientes, criarOs, listarMotores, type ClienteBusca, type MotorBusca } from "../actions";
+import type { AutorizacaoInput } from "@/lib/validation/quadro";
+import { enviarFotos } from "../enviar-fotos";
+import { AUTORIZACAO_VAZIA, ServicosAutorizados, type ServicoOpcao } from "./servicos-autorizados";
+import { avancarOs, buscarClientes, criarOs, listarMotores, type ClienteBusca, type MotorBusca } from "../actions";
 
 type Props = {
-  inicial: { cliente: { id: string; nome: string }; motores: MotorBusca[] } | null;
+  inicial: { cliente: { id: string; nome: string; tipo: TipoCliente }; motores: MotorBusca[] } | null;
   motorInicial?: string;
   modelos: Modelo[];
+  servicos: ServicoOpcao[];
+  /** Só o balcão abre OS com serviço já autorizado. */
+  podeAutorizar: boolean;
+  usaNumeroExterno: boolean;
   podeCadastrar: boolean;
 };
 
@@ -41,7 +48,7 @@ function clienteDaBusca(busca: string): ClienteInput {
   };
 }
 
-export function NovaOsForm({ inicial, motorInicial, modelos, podeCadastrar }: Props) {
+export function NovaOsForm({ inicial, motorInicial, modelos, servicos, podeAutorizar, usaNumeroExterno, podeCadastrar }: Props) {
   const router = useRouter();
   const [cliente, setCliente] = useState(inicial?.cliente ?? null);
   const [motores, setMotores] = useState<MotorBusca[]>(inicial?.motores ?? []);
@@ -51,6 +58,10 @@ export function NovaOsForm({ inicial, motorInicial, modelos, podeCadastrar }: Pr
   const [novoMotor, setNovoMotor] = useState(false);
   const [buscando, startBusca] = useTransition();
   const ultimaBusca = useRef(0);
+  const [autorizada, setAutorizada] = useState(false);
+  const [autorizacao, setAutorizacao] = useState<AutorizacaoInput>(AUTORIZACAO_VAZIA);
+  const [errosAut, setErrosAut] = useState<Record<string, string | undefined>>({});
+  const [fotos, setFotos] = useState<File[]>([]);
 
   const form = useForm<NovaOsInput, unknown, z.output<typeof novaOsSchema>>({
     resolver: zodResolver(novaOsSchema),
@@ -60,6 +71,7 @@ export function NovaOsForm({ inicial, motorInicial, modelos, podeCadastrar }: Pr
       relato_cliente: "",
       km_motor: "",
       previsao_entrega: "",
+      numero_externo: "",
     },
   });
   const { errors, isSubmitting } = form.formState;
@@ -77,14 +89,14 @@ export function NovaOsForm({ inicial, motorInicial, modelos, podeCadastrar }: Pr
   }, [busca, cliente]);
 
   async function escolherCliente(c: ClienteBusca) {
-    setCliente({ id: c.id, nome: c.nome });
+    setCliente({ id: c.id, nome: c.nome, tipo: c.tipo });
     setResultados([]);
     form.setValue("cliente_id", c.id, { shouldValidate: true });
     form.setValue("motor_id", "");
     setMotores(await listarMotores(c.id));
   }
 
-  function clienteCriado(c: { id: string; nome: string }) {
+  function clienteCriado(c: { id: string; nome: string; tipo: TipoCliente }) {
     setCliente(c);
     setNovoCliente(false);
     setMotores([]);
@@ -118,10 +130,20 @@ export function NovaOsForm({ inicial, motorInicial, modelos, podeCadastrar }: Pr
   }
 
   async function onSubmit() {
-    const resultado = await criarOs(form.getValues());
-    if (tratarResultado(resultado, form.setError) && resultado.ok && resultado.data) {
-      router.push(`/os/${resultado.data.id}`);
+    if (autorizada && !fotos.length) {
+      setErrosAut({ fotos: "Tire ou escolha pelo menos 1 foto da peça" });
+      return;
     }
+    const resultado = await criarOs(form.getValues(), autorizada ? autorizacao : undefined);
+    setErrosAut(resultado.ok ? {} : Object.fromEntries(Object.entries(resultado.fieldErrors ?? {}).map(([k, v]) => [k, v?.[0]])));
+    if (!tratarResultado(resultado, form.setError) || !resultado.ok || !resultado.data) return;
+    const { id } = resultado.data;
+    // Se a foto falhar, a OS fica na recepção e é liberada pela página dela.
+    if (autorizada && (await enviarFotos(id, "recepcao", fotos))) {
+      const r = await avancarOs({ os_id: id, para: "aprovada" });
+      tratarResultado(r.ok ? { ok: true, message: "OS aberta e liberada para a usinagem." } : r);
+    }
+    router.push(`/os/${id}`);
   }
 
   return (
@@ -220,8 +242,31 @@ export function NovaOsForm({ inicial, motorInicial, modelos, podeCadastrar }: Pr
       ) : null}
 
       <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-5" noValidate>
+        {podeAutorizar ? (
+          <fieldset disabled={isSubmitting} className="grid gap-2">
+            <legend className="mb-2 text-sm font-medium">3. O cliente já autorizou o serviço?</legend>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="radio" name="tipo-entrada" className="mt-1" checked={!autorizada} onChange={() => setAutorizada(false)} />
+              <span>Não. A peça passa por lavação, análise e orçamento.</span>
+            </label>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="radio" name="tipo-entrada" className="mt-1" checked={autorizada} onChange={() => setAutorizada(true)} />
+              <span>Sim, já veio com o serviço definido e autorizado. Vai direto para a usinagem.</span>
+            </label>
+            {autorizada ? (
+              <ServicosAutorizados
+                valor={autorizacao}
+                aoMudar={setAutorizacao}
+                servicos={servicos}
+                tipoCliente={cliente?.tipo ?? "pf"}
+                erros={errosAut}
+                aoEscolherFotos={setFotos}
+              />
+            ) : null}
+          </fieldset>
+        ) : null}
         <fieldset disabled={isSubmitting} className="grid gap-4 sm:grid-cols-2">
-          <legend className="mb-2 text-sm font-medium">3. Entrada</legend>
+          <legend className="mb-2 text-sm font-medium">{podeAutorizar ? "4" : "3"}. Entrada</legend>
           <div className="sm:col-span-2">
             <FormField id="relato_cliente" label="Relato do cliente" error={errors.relato_cliente?.message}>
               <Textarea
@@ -237,6 +282,11 @@ export function NovaOsForm({ inicial, motorInicial, modelos, podeCadastrar }: Pr
           <FormField id="previsao_entrega" label="Previsão de entrega" error={errors.previsao_entrega?.message}>
             <Input id="previsao_entrega" type="date" {...form.register("previsao_entrega")} />
           </FormField>
+          {usaNumeroExterno ? (
+            <FormField id="numero_externo" label="Número no Master Key (opcional)" error={errors.numero_externo?.message}>
+              <Input id="numero_externo" maxLength={20} {...form.register("numero_externo")} />
+            </FormField>
+          ) : null}
         </fieldset>
 
         <div>

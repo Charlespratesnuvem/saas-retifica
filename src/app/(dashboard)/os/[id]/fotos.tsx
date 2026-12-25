@@ -5,9 +5,9 @@ import { Camera } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { tratarResultado } from "@/lib/form";
-import { comprimirImagem } from "@/lib/imagem";
 import { ETAPA_LABEL, type Etapa } from "@/lib/os";
-import { definirFotoNoPortal, enviarFoto, removerFoto } from "../actions";
+import { definirFotoNoPortal, removerFoto } from "../actions";
+import { enviarFotos } from "../enviar-fotos";
 
 export type Foto = {
   id: string;
@@ -25,22 +25,7 @@ export function EnviarFoto({ osId, etapa }: { osId: string; etapa: Etapa | "rece
     if (!arquivos?.length) return;
     const lista = Array.from(arquivos);
     setEnviando(lista.length);
-    let enviadas = 0;
-    for (const arquivo of lista) {
-      try {
-        const blob = await comprimirImagem(arquivo);
-        const fd = new FormData();
-        fd.set("os_id", osId);
-        fd.set("etapa", etapa);
-        fd.set("arquivo", new File([blob], "foto.jpg", { type: "image/jpeg" }));
-        const r = await enviarFoto(fd);
-        if (r.ok) enviadas++;
-        else toast.error(r.error);
-      } catch {
-        toast.error(`Não foi possível ler a foto ${arquivo.name}.`);
-      }
-      setEnviando((n) => n - 1);
-    }
+    const enviadas = await enviarFotos(osId, etapa, lista, () => setEnviando((n) => n - 1));
     if (enviadas) toast.success(enviadas === 1 ? "Foto enviada." : `${enviadas} fotos enviadas.`);
     if (input.current) input.current.value = "";
   }

@@ -15,6 +15,7 @@ export const novaOsSchema = z.object({
     .refine((v) => v === undefined || (Number.isInteger(v) && v >= 0 && v <= 9_999_999), {
       error: "Quilometragem inválida",
     }),
+  numero_externo: opcional.pipe(z.string().max(20, { error: "Máximo de 20 caracteres" }).optional()),
   previsao_entrega: opcional.pipe(z.iso.date({ error: "Data inválida" }).optional()),
 });
 export type NovaOsInput = z.input<typeof novaOsSchema>;

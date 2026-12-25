@@ -31,7 +31,7 @@ export default async function OsListaPage(props: PageProps<"/os">) {
   let query = supabase
     .from("ordens_servico")
     .select(
-      "id, numero, status, data_entrada, previsao_entrega, clientes!inner(nome, busca), motores(descricao, modelos_motor(fabricante, modelo))",
+      "id, numero, numero_externo, status, data_entrada, previsao_entrega, clientes!inner(nome, busca), motores(descricao, modelos_motor(fabricante, modelo))",
       { count: "exact" },
     )
     .order("numero", { ascending: false })
@@ -43,7 +43,8 @@ export default async function OsListaPage(props: PageProps<"/os">) {
   if (q) {
     const numero = Number.parseInt(q.replace(/\D/g, ""), 10);
     if (/^\s*(os\s*)?\d+\s*$/i.test(q) && Number.isFinite(numero)) {
-      query = query.eq("numero", numero);
+      // O mesmo campo acha o número daqui e o do Master Key.
+      query = query.or(`numero.eq.${numero},numero_externo.eq.${q.replace(/\D/g, "")}`);
     } else {
       const termo = q.replace(/[,()*%\\:"]/g, " ").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
       if (termo) query = query.like("clientes.busca", `%${termo}%`);
@@ -77,7 +78,7 @@ export default async function OsListaPage(props: PageProps<"/os">) {
       </div>
 
       <form className="grid gap-3 sm:grid-cols-[1fr_auto_auto]" role="search">
-        <Input name="q" defaultValue={q} placeholder="Número da OS ou nome do cliente" aria-label="Buscar OS" />
+        <Input name="q" defaultValue={q} placeholder="Número da OS (aqui ou no Master Key) ou nome do cliente" aria-label="Buscar OS" />
         <NativeSelect name="status" defaultValue={status} aria-label="Situação" className="sm:w-56">
           <option value="abertas">Em aberto</option>
           <option value="todas">Todas</option>
@@ -128,6 +129,9 @@ export default async function OsListaPage(props: PageProps<"/os">) {
                         <Link href={`/os/${o.id}`} className="font-medium hover:underline">
                           {numeroOs(o.numero)}
                         </Link>
+                        {o.numero_externo ? (
+                          <div className="text-xs text-muted-foreground">Master Key {o.numero_externo}</div>
+                        ) : null}
                       </td>
                       <td className="px-3 py-2">{cliente.nome}</td>
                       <td className="hidden px-3 py-2 md:table-cell">

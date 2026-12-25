@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { tratarResultado } from "@/lib/form";
-import { ACAO_STATUS_LABEL, PODE_CANCELAR, PROXIMOS_STATUS, type StatusOs } from "@/lib/os";
+import { ACAO_STATUS_LABEL, PODE_CANCELAR, proximosStatus, type EntradaOs, type StatusOs } from "@/lib/os";
 import { avancarOs } from "../actions";
 
 const SO_BALCAO: StatusOs[] = ["aprovada", "entregue"];
@@ -12,6 +12,7 @@ const SO_BALCAO: StatusOs[] = ["aprovada", "entregue"];
 export function AcoesOs({
   osId,
   status,
+  entrada,
   podeAprovarCancelarEntregar,
   recepcaoPronta,
   analiseConcluida,
@@ -19,6 +20,7 @@ export function AcoesOs({
 }: {
   osId: string;
   status: StatusOs;
+  entrada: EntradaOs;
   podeAprovarCancelarEntregar: boolean;
   recepcaoPronta: boolean;
   analiseConcluida: boolean;
@@ -28,7 +30,7 @@ export function AcoesOs({
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState("");
 
-  const proximos = PROXIMOS_STATUS[status].filter((s) => podeAprovarCancelarEntregar || !SO_BALCAO.includes(s));
+  const proximos = proximosStatus(status, entrada).filter((s) => podeAprovarCancelarEntregar || !SO_BALCAO.includes(s));
   const podeCancelar = podeAprovarCancelarEntregar && PODE_CANCELAR.includes(status);
 
   function avancar(para: StatusOs, observacao?: string) {
@@ -69,8 +71,10 @@ export function AcoesOs({
     <div className="flex flex-wrap items-center gap-2">
       {proximos.map((para, i) => {
         const voltar = status === "aguardando_aprovacao" && para === "em_analise";
+        const autorizada = status === "recebida" && entrada === "autorizada";
         const bloqueado =
-          (status === "recebida" && para === "em_analise" && !recepcaoPronta) ||
+          (status === "recebida" && ["em_analise", "aprovada"].includes(para) && !recepcaoPronta) ||
+          (status === "recebida" && para === "aprovada" && !temOrcamento) ||
           (para === "aguardando_aprovacao" && (!analiseConcluida || !temOrcamento));
         return (
           <Button
@@ -79,16 +83,22 @@ export function AcoesOs({
             disabled={pendente || bloqueado}
             title={
               bloqueado
-                ? para === "em_analise"
+                ? para === "em_analise" || (autorizada && !recepcaoPronta)
                   ? "Faça a conferência e as fotos mínimas da recepção"
-                  : !analiseConcluida
+                  : !analiseConcluida && !autorizada
                     ? "Conclua a Análise Dimensional e Diagnóstico"
                     : "Inclua os serviços e peças do orçamento"
                 : undefined
             }
             onClick={() => avancar(para)}
           >
-            {voltar ? "Voltar para análise" : ACAO_STATUS_LABEL[para]}
+            {voltar
+              ? "Voltar para análise"
+              : autorizada
+                ? para === "aprovada"
+                  ? "Liberar para a produção"
+                  : "Precisa de análise"
+                : ACAO_STATUS_LABEL[para]}
           </Button>
         );
       })}
