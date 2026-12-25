@@ -17,11 +17,16 @@ import {
 } from "@/lib/os";
 import { podeEmitir, podeVerFiscal } from "@/lib/notas";
 import { formatarDocumento, formatarPlaca, type TipoCliente } from "@/lib/validation/clientes";
-import { ETAPA_LEAD_LABEL, type EtapaLead } from "@/lib/vendas";
 import { podeMexer, podeVerFinanceiro, podeVerPagar } from "@/lib/financeiro";
 import { uuidSchema } from "@/lib/validation/schemas";
 import { publicEnv } from "@/lib/env";
+import { lerQuadroConfig } from "@/lib/quadro-config";
+import { RESULTADO_CONTATO_LABEL, type CobrancaSemAutorizacao, type ResultadoContato } from "@/lib/quadro";
+import { ETAPA_LEAD_LABEL, hojeSp, moeda, type EtapaLead, type Orcamento as OrcamentoJson } from "@/lib/vendas";
+import { ContatoForm } from "../../producao/contato-form";
 import { AcoesOs } from "./acoes-os";
+import { EncerrarNaoAutorizada } from "./autorizacao";
+import { ProducaoOs } from "./producao-os";
 import { PortalLink } from "./portal-link";
 import { ChecklistRecepcao, type ItemChecklist } from "./checklist";
 import { DadosOsForm } from "./dados-form";
@@ -45,8 +50,9 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
   const { data: os } = await supabase
     .from("ordens_servico")
     .select(
-      `id, numero, tipo, status, etapa_atual, relato_cliente, km_motor, fotos_minimas, data_entrada,
-       previsao_entrega, data_entrega, motivo_cancelamento, public_token,
+      `id, numero, numero_externo, entrada, tipo, status, etapa_atual, relato_cliente, km_motor, fotos_minimas, data_entrada,
+       previsao_entrega, data_entrega, motivo_cancelamento, public_token, aguardando_pecas_nota, contato_proximo_em,
+       nao_autorizada_em, nao_autorizada_motivo, nao_autorizada_dispensa, orcamento_recusado,
        orcamento_desconto, orcamento_prazo_dias, orcamento_validade, orcamento_condicoes, orcamento_token,
        orcamento_enviado_em, orcamento_aprovado_em, orcamento_aprovacao, orcamento_recusado_em, orcamento_recusa_motivo,
        clientes(id, nome, cpf_cnpj, whatsapp, telefone, email, tipo),
@@ -68,6 +74,9 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     { data: lead },
     { data: pecasCat },
     { data: compativeis },
+    { data: contatos },
+    { data: semAutorizacaoDb },
+    quadro,
   ] = await Promise.all([
     supabase
       .from("os_checklist_itens")
@@ -109,6 +118,13 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
       .order("descricao")
       .limit(3000),
     supabase.from("pecas_aplicacoes").select("peca_id, modelo_motor_id"),
+    supabase
+      .from("os_contatos")
+      .select("id, resultado, observacao, retornar_em, user_id, created_at")
+      .eq("os_id", id)
+      .order("created_at", { ascending: false }),
+    supabase.rpc("sem_autorizacao_da_os", { p_os_id: id }),
+    lerQuadroConfig(),
   ]);
   const nomes = new Map(((equipe ?? []) as { user_id: string; nome: string }[]).map((e) => [e.user_id, e.nome]));
 
@@ -161,6 +177,8 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     ? `${motor.modelos_motor.fabricante} ${motor.modelos_motor.modelo}`
     : (motor.descricao ?? "Motor");
 
+  const semAutorizacao = (semAutorizacaoDb as CobrancaSemAutorizacao | null) ?? { itens: [], total: 0 };
+  const balcao = ["owner", "admin", "atendente"].includes(ctx.papel);
   const operador = ctx.papel !== null && PAPEIS_OS.includes(ctx.papel);
   const aberta = status !== "entregue" && status !== "cancelada";
   const naRecepcao = status === "recebida";
@@ -189,6 +207,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
           <p className="mt-1 text-sm text-muted-foreground">
             Entrada em {dataBr(os.data_entrada, true)}
             {os.previsao_entrega ? ` · previsão ${dataBr(os.previsao_entrega)}` : ""}
+            {os.numero_externo ? ` · Master Key ${os.numero_externo}` : ""}
             {os.data_entrega ? ` · entregue em ${dataBr(os.data_entrega, true)}` : ""}
           </p>
         </div>
@@ -196,6 +215,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
           <AcoesOs
             osId={os.id}
             status={status}
+            entrada={os.entrada}
             podeAprovarCancelarEntregar={ctx.papel !== "tecnico"}
             recepcaoPronta={fotosRecepcao.length >= os.fotos_minimas && pendentes === 0}
             analiseConcluida={os.tipo === "garantia" || analise?.status === "concluida"}
@@ -208,6 +228,20 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
         <p className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
           Cancelada: {os.motivo_cancelamento}
         </p>
+      ) : null}
+
+      {os.nao_autorizada_em ? (
+        <p className="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm" data-testid="nao-autorizada">
+          Cliente não autorizou o serviço ({os.nao_autorizada_motivo}). O orçamento era de{" "}
+          {moeda((os.orcamento_recusado as OrcamentoJson | null)?.total)}.{" "}
+          {os.nao_autorizada_dispensa
+            ? `Cobrança dispensada: ${os.nao_autorizada_dispensa}.`
+            : "A cobrança é só da lavação e da análise."}
+        </p>
+      ) : null}
+
+      {operador && (status === "aprovada" || status === "em_execucao") ? (
+        <ProducaoOs osId={os.id} falta={os.aguardando_pecas_nota} podeDevolver={os.entrada === "autorizada"} />
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -271,7 +305,12 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
           <DadosOsForm
             osId={os.id}
             podeEditar={operador && aberta}
-            valores={{ relato_cliente: os.relato_cliente ?? "", previsao_entrega: os.previsao_entrega ?? "" }}
+            valores={{
+              relato_cliente: os.relato_cliente ?? "",
+              previsao_entrega: os.previsao_entrega ?? "",
+              numero_externo: os.numero_externo ?? "",
+            }}
+            usaNumeroExterno={quadro.usa_numero_externo}
           />
         </CardContent>
       </Card>
@@ -363,7 +402,9 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
               <CardDescription>
                 {orcamentoEditavel
                   ? "Serviços e peças que vão para o cliente aprovar. Preço sugerido pela tabela do perfil do cliente."
-                  : "Travado. Para revisar, volte a OS para análise."}
+                  : os.entrada === "autorizada" || os.nao_autorizada_em
+                    ? "Travado."
+                    : "Travado. Para revisar, volte a OS para análise."}
               </CardDescription>
             </div>
             {lead ? (
@@ -380,10 +421,48 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
               url={os.orcamento_token ? `${publicEnv().NEXT_PUBLIC_APP_URL}/p/orcamento/${os.orcamento_token}` : null}
               enviadoEm={os.orcamento_enviado_em}
               aprovadoEm={os.orcamento_aprovado_em}
-              aprovacao={os.orcamento_aprovacao as { canal: string; nome?: string; ip?: string } | null}
+              aprovacao={os.orcamento_aprovacao as { canal: string; nome?: string; ip?: string; na_entrada?: boolean } | null}
               recusadoEm={os.orcamento_recusado_em}
               recusaMotivo={os.orcamento_recusa_motivo}
             />
+            {os.tipo === "normal" && os.entrada === "completa" && ["recebida", "em_analise", "aguardando_aprovacao"].includes(status) && semAutorizacao.total > 0 ? (
+              <p className="text-sm text-muted-foreground" data-testid="sem-autorizacao">
+                Avise o cliente: mesmo sem autorizar o serviço, ele paga {moeda(semAutorizacao.total)} (
+                {semAutorizacao.itens.map((i) => i.descricao).join(" e ")}).
+              </p>
+            ) : null}
+            {status === "aguardando_aprovacao" && balcao ? (
+              <section id="autorizacao" aria-label="Resposta do cliente" className="grid scroll-mt-20 gap-4 rounded-md border p-4">
+                <h3 className="text-sm font-medium">
+                  Resposta do cliente
+                  {os.contato_proximo_em && !os.orcamento_recusado_em ? (
+                    <span className="font-normal text-muted-foreground"> · próxima ligação em {dataBr(os.contato_proximo_em)}</span>
+                  ) : null}
+                </h3>
+                <ContatoForm osId={os.id} numero={numeroOs(os.numero)} amanha={hojeSp(1)} recusado={os.orcamento_recusado_em !== null} />
+                {os.tipo === "normal" ? (
+                  <EncerrarNaoAutorizada
+                    key={os.orcamento_recusado_em ?? "aberto"}
+                    osId={os.id}
+                    sugestao={semAutorizacao}
+                    motivoInicial={os.orcamento_recusado_em ? (os.orcamento_recusa_motivo ?? "") : ""}
+                  />
+                ) : null}
+              </section>
+            ) : null}
+            {contatos?.length ? (
+              <ul className="grid gap-1 text-sm" aria-label="Ligações">
+                {contatos.map((k) => (
+                  <li key={k.id}>
+                    <span className="text-muted-foreground">{dataBr(k.created_at, true)}</span>{" "}
+                    {RESULTADO_CONTATO_LABEL[k.resultado as ResultadoContato]}
+                    {k.retornar_em ? ` (${dataBr(k.retornar_em)})` : ""}
+                    {k.observacao ? `: ${k.observacao}` : ""}
+                    {k.user_id ? <span className="text-muted-foreground"> · {nomes.get(k.user_id) ?? "equipe"}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <Orcamento
               osId={os.id}
               itens={(itensOrc ?? []).map((i) => ({
@@ -417,12 +496,14 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
       ) : null}
 
       {podeVerFiscal(ctx.papel) && status !== "cancelada" ? (
+        <section id="faturar" className="scroll-mt-20">
         <NotasOs
           osId={os.id}
           podeGerar={podeEmitir(ctx.papel)}
           faturavel={os.tipo === "normal" && ["pronta", "entregue"].includes(status)}
           emailCliente={cliente.email}
         />
+        </section>
       ) : null}
 
       {podeVerPagar(ctx.papel) && status !== "cancelada" ? (
@@ -455,9 +536,9 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
       {etapas?.length ? (
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-            <CardTitle className="text-base">Chão de fábrica</CardTitle>
+            <CardTitle className="text-base">Produção</CardTitle>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/producao">Abrir Kanban</Link>
+              <Link href="/producao">Abrir quadro</Link>
             </Button>
           </CardHeader>
           <CardContent>

@@ -10,15 +10,18 @@ import { invalido, mensagemDeErro, type ActionResult } from "@/lib/actions";
 import { STATUS_OS } from "@/lib/os";
 import { apenasDigitos, limparDocumento } from "@/lib/validation/documentos";
 import { novaOsSchema, type NovaOsInput } from "@/lib/validation/os";
+import type { TipoCliente } from "@/lib/validation/clientes";
+import { autorizacaoSchema, type AutorizacaoInput } from "@/lib/validation/quadro";
 
 const PAPEIS_OS = ["owner", "admin", "atendente", "tecnico"] as const;
 
 function caminhosOs(id: string) {
+  revalidatePath("/producao", "layout");
   revalidatePath("/os");
   revalidatePath(`/os/${id}`);
 }
 
-export type ClienteBusca = { id: string; nome: string; cpf_cnpj: string };
+export type ClienteBusca = { id: string; nome: string; cpf_cnpj: string; tipo: TipoCliente };
 
 /** Busca clientes ativos para o assistente de nova OS. */
 export async function buscarClientes(q: string): Promise<ClienteBusca[]> {
@@ -35,7 +38,7 @@ export async function buscarClientes(q: string): Promise<ClienteBusca[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("clientes")
-    .select("id, nome, cpf_cnpj")
+    .select("id, nome, cpf_cnpj, tipo")
     .eq("ativo", true)
     .or(condicoes.join(","))
     .order("nome")
@@ -63,25 +66,30 @@ export async function listarMotores(clienteId: string): Promise<MotorBusca[]> {
   });
 }
 
-export async function criarOs(input: NovaOsInput): Promise<ActionResult<{ id: string }>> {
+export async function criarOs(input: NovaOsInput, autorizacao?: AutorizacaoInput): Promise<ActionResult<{ id: string }>> {
   await requireEmpresa(PAPEIS_OS);
   const parsed = novaOsSchema.safeParse(input);
   if (!parsed.success) return invalido(parsed.error);
   const d = parsed.data;
+  const autorizada = autorizacao === undefined ? null : autorizacaoSchema.safeParse(autorizacao);
+  if (autorizada && !autorizada.success) return invalido(autorizada.error);
+  const aut = autorizada?.data;
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("criar_os", {
+  const { data, error } = await supabase.rpc("abrir_os", {
     p_cliente_id: d.cliente_id,
     p_motor_id: d.motor_id,
     p_relato: d.relato_cliente ?? undefined,
     p_km: d.km_motor ?? undefined,
     p_previsao: d.previsao_entrega ?? undefined,
+    p_numero_externo: d.numero_externo ?? undefined,
+    ...(aut ? { p_entrada: "autorizada", p_itens: aut.itens, p_autorizado_por: aut.autorizado_por, p_canal: aut.canal } : {}),
   });
   if (error || !data) return { ok: false, error: mensagemDeErro(error) };
 
   revalidatePath("/os");
   revalidatePath(`/clientes/${d.cliente_id}`);
-  return { ok: true, message: "OS aberta. Faça a conferência e as fotos da recepção.", data: { id: data as string } };
+  return { ok: true, message: aut ? undefined : "OS aberta. Faça a conferência e as fotos da recepção.", data: { id: data as string } };
 }
 
 const itemSchema = z.object({
@@ -255,6 +263,7 @@ const dadosSchema = z.object({
   os_id: z.uuid(),
   relato_cliente: z.string().trim().max(2000),
   previsao_entrega: z.union([z.literal(""), z.iso.date({ error: "Data inválida" })]),
+  numero_externo: z.string().trim().max(20, { error: "Máximo de 20 caracteres" }).optional(),
 });
 
 export async function atualizarDadosOs(input: z.input<typeof dadosSchema>): Promise<ActionResult> {
@@ -267,10 +276,17 @@ export async function atualizarDadosOs(input: z.input<typeof dadosSchema>): Prom
   const { error, count } = await supabase
     .from("ordens_servico")
     .update(
-      { relato_cliente: d.relato_cliente || null, previsao_entrega: d.previsao_entrega || null },
+      {
+        relato_cliente: d.relato_cliente || null,
+        previsao_entrega: d.previsao_entrega || null,
+        ...(d.numero_externo === undefined ? {} : { numero_externo: d.numero_externo || null }),
+      },
       { count: "exact" },
     )
     .eq("id", d.os_id);
+  if (error?.code === "23505") {
+    return { ok: false, error: "Já existe uma OS com este número do Master Key.", fieldErrors: { numero_externo: ["Número já usado"] } };
+  }
   if (error) return { ok: false, error: mensagemDeErro(error) };
   if (count === 0) return { ok: false, error: "Esta OS não pode mais ser alterada." };
 

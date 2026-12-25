@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cn } from "@/lib/utils";
-import { dataBr, ETAPAS, ETAPA_LABEL, numeroOs, STATUS_OS_LABEL, type Etapa, type StatusOs } from "@/lib/os";
+import { dataBr, ETAPAS, ETAPA_LABEL, numeroOs, STATUS_OS_LABEL, type EntradaOs, type Etapa, type StatusOs } from "@/lib/os";
 import { AtualizarAutomatico } from "./atualizar";
 
 export const metadata: Metadata = {
@@ -16,6 +16,10 @@ type Portal = {
   numero: number;
   status: StatusOs;
   etapa_atual: Etapa | null;
+  entrada: EntradaOs;
+  aguardando_pecas: boolean;
+  nao_autorizada: boolean;
+  etapas_ligadas: { desmontagem: boolean; montagem: boolean } | null;
   data_entrada: string;
   previsao_entrega: string | null;
   data_entrega: string | null;
@@ -29,7 +33,7 @@ type Portal = {
 
 const MENSAGEM: Record<StatusOs, string> = {
   recebida: "Recebemos o seu motor e estamos fazendo a conferência de entrada.",
-  em_analise: "O motor está sendo desmontado, lavado e medido para a Análise Dimensional e Diagnóstico.",
+  em_analise: "O motor está sendo lavado e medido para a Análise Dimensional e Diagnóstico.",
   aguardando_aprovacao: "A análise terminou. Estamos aguardando a sua aprovação do orçamento.",
   aprovada: "Orçamento aprovado. O motor entra na usinagem em breve.",
   em_execucao: "O motor está em execução na oficina.",
@@ -61,7 +65,20 @@ export default async function PortalOsPage(props: PageProps<"/p/os/[token]">) {
 
   const urls = await urlsAssinadas(os.fotos.map((f) => f.path));
   const passouPor = new Set(os.etapas.map((e) => e.etapa));
-  const idxAtual = os.etapa_atual ? ETAPAS.indexOf(os.etapa_atual) : -1;
+  // Serviço que entrou autorizado não passa por lavação e diagnóstico. Etapa
+  // desligada só aparece se a OS já passou por ela.
+  const etapas = ETAPAS.filter((e) => {
+    if (passouPor.has(e)) return true;
+    if (os.nao_autorizada && ["usinagem", "montagem", "controle_qualidade"].includes(e)) return false;
+    if (e === "desmontagem" || e === "montagem") return os.etapas_ligadas?.[e] ?? false;
+    return os.entrada !== "autorizada" || !["lavagem_quimica", "analise_dimensional"].includes(e);
+  });
+  const idxAtual = os.etapa_atual ? etapas.indexOf(os.etapa_atual) : -1;
+  const mensagem = os.nao_autorizada && os.status === "pronta"
+    ? "O serviço não foi autorizado. O motor está liberado para retirada."
+    : os.aguardando_pecas
+      ? "Estamos aguardando a chegada de peças para continuar o serviço."
+      : MENSAGEM[os.status];
   const recebida = os.status === "recebida";
 
   return (
@@ -85,7 +102,7 @@ export default async function PortalOsPage(props: PageProps<"/p/os/[token]">) {
             ? ` · ${ETAPA_LABEL[os.etapa_atual]}`
             : ""}
         </p>
-        <p className="text-sm">{MENSAGEM[os.status]}</p>
+        <p className="text-sm">{mensagem}</p>
         {os.previsao_entrega && !os.data_entrega ? (
           <p className="text-sm text-muted-foreground">Previsão de entrega: {dataBr(os.previsao_entrega)}</p>
         ) : null}
@@ -98,7 +115,7 @@ export default async function PortalOsPage(props: PageProps<"/p/os/[token]">) {
             <span className="size-3 rounded-full bg-primary" aria-hidden />
             Recepção {recebida ? "(em andamento)" : ""}
           </li>
-          {ETAPAS.map((e, i) => {
+          {etapas.map((e, i) => {
             const feita = os.status === "entregue" || (passouPor.has(e) && i < idxAtual);
             const atual = !recebida && os.status !== "entregue" && i === idxAtual;
             return (

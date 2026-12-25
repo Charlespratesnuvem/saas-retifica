@@ -50,7 +50,7 @@ export default async function RelatorioTemposPage(props: PageProps<"/producao/re
     <div className="grid max-w-4xl gap-6">
       <div>
         <Link href="/producao" className="text-sm text-muted-foreground hover:underline">
-          ← Chão de fábrica
+          ← Quadro de produção
         </Link>
         <h1 className="text-2xl font-semibold">Tempos por operador e etapa</h1>
         <p className="text-sm text-muted-foreground">Etapas encerradas no período. Voltas de etapa contam como retrabalho.</p>
