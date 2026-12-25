@@ -187,6 +187,8 @@ async function levarAtePronta(p, urlOs) {
     const cert = p.getByRole('form', { name: 'Enviar certificado digital' });
     await cert.getByLabel(/Arquivo do e-CNPJ/).setInputFiles({ name: 'empresa.pfx', mimeType: 'application/x-pkcs12', buffer: Buffer.from('pfx-de-teste') });
     await cert.getByLabel('Senha do certificado').fill('senha-certa'); await cert.getByRole('button', { name: 'Enviar certificado' }).click(); await toast(p, 'Certificado enviado.');
+    await p.getByText('Emissão automática: desligada', { exact: false }).waitFor();
+    await p.getByRole('button', { name: 'Ligar emissão automática' }).click(); await toast(p, 'Emissão automática ligada.');
     await p.getByText('Emissão automática: ligada', { exact: false }).waitFor();
     await shot(p, '03-config-automatica');
 

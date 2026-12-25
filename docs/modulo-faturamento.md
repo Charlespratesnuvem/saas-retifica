@@ -13,7 +13,7 @@ Liga OS, financeiro, cobrança online e notas fiscais para que o fechamento não
 | OS de garantia ou sem valor | Nunca |
 
 * Vale para o ambiente configurado: em homologação saem notas de teste. Ligar a produção não emite de uma vez o que ficou para trás; use **Faturar OS**.
-* Dá para desligar em `/configuracoes/fiscal`. Desligada, só o botão emite.
+* Nasce **desligada** (decisão do Charles em 25/12/2026) e é ligada em `/configuracoes/fiscal`. Desligada, só o botão emite.
 * Faltou um dado (NCM, endereço, código IBGE)? A OS fica como "conferir", aparece no painel com o que falta e é tentada de novo a cada 10 minutos, por até 30 dias. Correção do contador não é sobrescrita.
 * Nota rejeitada não é reenviada sozinha: alguém corrige e envia.
 

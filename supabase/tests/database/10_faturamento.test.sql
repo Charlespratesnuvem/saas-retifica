@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(45);
+select plan(46);
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
 values
@@ -77,6 +77,9 @@ update public.checklist_modelos set fotos_minimas = 0;
 select public.criar_ficha_padrao((select id from public.modelos_motor where modelo = 'OM 366'));
 insert into public.clientes (tipo, nome, cpf_cnpj) values ('pf', 'Carlos Pereira', '52998224725');
 insert into t select 'cli', id from public.clientes;
+
+select is((select emissao_automatica from public.fiscal_config), false, 'emissão automática nasce desligada');
+update public.fiscal_config set emissao_automatica = true;
 
 -- ---------------------------------------------------------------- fila
 insert into t select 'os1', pg_temp.os_aprovada(pg_temp.v('cli'), 100);

@@ -2,7 +2,7 @@
 -- sozinha; "Faturar OS" cria as parcelas e as cobranças e emite na hora; e cada
 -- OS mostra custo e resultado. Especificação em docs/modulo-faturamento.md.
 
-alter table public.fiscal_config add column emissao_automatica boolean not null default true;
+alter table public.fiscal_config add column emissao_automatica boolean not null default false;
 grant update (emissao_automatica) on public.fiscal_config to authenticated;
 
 -- Uma linha por OS a faturar. Os gatilhos só gravam aqui; quem fala com o
