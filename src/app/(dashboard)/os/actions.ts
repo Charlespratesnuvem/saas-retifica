@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireEmpresa } from "@/lib/auth";
+import { faturarDepois } from "@/lib/fiscal/faturamento";
 import { createClient } from "@/lib/supabase/server";
 import { invalido, mensagemDeErro, type ActionResult } from "@/lib/actions";
 import { STATUS_OS } from "@/lib/os";
@@ -233,7 +234,7 @@ const avancarSchema = z.object({
 });
 
 export async function avancarOs(input: z.input<typeof avancarSchema>): Promise<ActionResult> {
-  await requireEmpresa();
+  const ctx = await requireEmpresa();
   const parsed = avancarSchema.safeParse(input);
   if (!parsed.success) return invalido(parsed.error);
 
@@ -245,6 +246,7 @@ export async function avancarOs(input: z.input<typeof avancarSchema>): Promise<A
   });
   if (error) return { ok: false, error: mensagemDeErro(error) };
 
+  if (parsed.data.para === "pronta" || parsed.data.para === "entregue") faturarDepois(ctx.empresa.id);
   caminhosOs(parsed.data.os_id);
   return { ok: true, message: parsed.data.para === "cancelada" ? "OS cancelada." : "Situação da OS atualizada." };
 }

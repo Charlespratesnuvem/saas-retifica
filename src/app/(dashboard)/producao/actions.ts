@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireEmpresa } from "@/lib/auth";
+import { faturarDepois } from "@/lib/fiscal/faturamento";
 import { createClient } from "@/lib/supabase/server";
 import { invalido, mensagemDeErro, type ActionResult } from "@/lib/actions";
 import { ETAPAS } from "@/lib/os";
@@ -16,7 +17,7 @@ const moverSchema = z.object({
 });
 
 export async function moverEtapa(input: z.input<typeof moverSchema>): Promise<ActionResult> {
-  await requireEmpresa(PAPEIS);
+  const ctx = await requireEmpresa(PAPEIS);
   const parsed = moverSchema.safeParse(input);
   if (!parsed.success) return invalido(parsed.error);
   const supabase = await createClient();
@@ -26,6 +27,7 @@ export async function moverEtapa(input: z.input<typeof moverSchema>): Promise<Ac
     p_observacao: parsed.data.observacao || undefined,
   });
   if (error) return { ok: false, error: mensagemDeErro(error) };
+  if (parsed.data.etapa === "expedicao") faturarDepois(ctx.empresa.id);
   revalidatePath("/producao");
   revalidatePath(`/os/${parsed.data.os_id}`);
   return { ok: true };

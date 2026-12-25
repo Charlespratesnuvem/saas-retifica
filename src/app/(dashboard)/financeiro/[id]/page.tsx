@@ -38,7 +38,8 @@ export default async function ContaPage(props: PageProps<"/financeiro/[id]">) {
       .select(
         `id, tipo, origem, descricao, categoria, valor, valor_pago, vencimento, status, parcela, parcelas, grupo_id, pago_em,
          forma_pagamento, cobranca_id, observacao, motivo_cancelamento, os_id, nota_entrada_id,
-         clientes(id, nome, whatsapp), fornecedores(nome, nome_fantasia), ordens_servico(id, numero), notas_entrada(id, numero)`,
+         clientes(id, nome, whatsapp), fornecedores(nome, nome_fantasia), ordens_servico!lancamentos_tenant_id_os_id_fkey(id, numero),
+         custo_os:ordens_servico!lancamentos_tenant_id_custo_os_id_fkey(id, numero), notas_entrada(id, numero)`,
       )
       .eq("id", id)
       .maybeSingle(),
@@ -67,6 +68,7 @@ export default async function ContaPage(props: PageProps<"/financeiro/[id]">) {
   const cliente = c.clientes as unknown as { id: string; nome: string; whatsapp: string | null } | null;
   const fornecedor = c.fornecedores as unknown as { nome: string; nome_fantasia: string | null } | null;
   const os = c.ordens_servico as unknown as { id: string; numero: number } | null;
+  const custoOs = c.custo_os as unknown as { id: string; numero: number } | null;
   const nota = c.notas_entrada as unknown as { id: string; numero: number } | null;
   const linhas = (cobrancas ?? []) as CobrancaLinha[];
   const temCobranca = linhas.some((l) => COBRANCA_ABERTA.includes(l.status as StatusCobranca));
@@ -128,6 +130,13 @@ export default async function ContaPage(props: PageProps<"/financeiro/[id]">) {
             <Dado rotulo="Origem">
               <Link href={`/os/${os.id}`} className="hover:underline">
                 {numeroOs(os.numero)}
+              </Link>
+            </Dado>
+          ) : null}
+          {custoOs ? (
+            <Dado rotulo="Custo da">
+              <Link href={`/os/${custoOs.id}`} className="hover:underline">
+                {numeroOs(custoOs.numero)}
               </Link>
             </Dado>
           ) : null}

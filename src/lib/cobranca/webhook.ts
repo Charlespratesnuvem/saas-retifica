@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { sha256 } from "@/lib/cripto";
+import { faturarDepois } from "@/lib/fiscal/faturamento";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ProvedorCobranca } from "./tipos";
 
@@ -45,5 +46,7 @@ export async function receberAviso(provedor: ProvedorCobranca, request: Request)
     return NextResponse.json({ ok: false, erro: "Erro ao gravar o aviso" }, { status: 500 });
   }
   if (data === "erro") console.error(`[webhook ${provedor.id}] aviso guardado com erro`, aviso.eventoId, aviso.tipo);
+  // Pagamento confirmado pode liberar as notas da OS.
+  if (data === "processado" && (aviso.situacao === "confirmada" || aviso.situacao === "recebida")) faturarDepois();
   return NextResponse.json({ ok: true, resultado: data });
 }

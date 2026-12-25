@@ -18,7 +18,7 @@ import {
 import { podeEmitir, podeVerFiscal } from "@/lib/notas";
 import { formatarDocumento, formatarPlaca, type TipoCliente } from "@/lib/validation/clientes";
 import { ETAPA_LEAD_LABEL, type EtapaLead } from "@/lib/vendas";
-import { podeMexer, podeVerFinanceiro } from "@/lib/financeiro";
+import { podeMexer, podeVerFinanceiro, podeVerPagar } from "@/lib/financeiro";
 import { uuidSchema } from "@/lib/validation/schemas";
 import { publicEnv } from "@/lib/env";
 import { AcoesOs } from "./acoes-os";
@@ -28,6 +28,7 @@ import { DadosOsForm } from "./dados-form";
 import { EnviarFoto, FotoCard, type Foto } from "./fotos";
 import { Orcamento, type LinhaItem, type PecaCatalogo, type ServicoCatalogo } from "./orcamento";
 import { FinanceiroOs } from "./financeiro-os";
+import { ResultadoOs } from "./resultado-os";
 import { NotasOs } from "./notas-os";
 import { SituacaoOrcamento } from "./situacao-orcamento";
 
@@ -48,7 +49,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
        previsao_entrega, data_entrega, motivo_cancelamento, public_token,
        orcamento_desconto, orcamento_prazo_dias, orcamento_validade, orcamento_condicoes, orcamento_token,
        orcamento_enviado_em, orcamento_aprovado_em, orcamento_aprovacao, orcamento_recusado_em, orcamento_recusa_motivo,
-       clientes(id, nome, cpf_cnpj, whatsapp, telefone, tipo),
+       clientes(id, nome, cpf_cnpj, whatsapp, telefone, email, tipo),
        motores(id, descricao, numero_motor, placa, modelo_motor_id, modelos_motor(fabricante, modelo))`,
     )
     .eq("id", id)
@@ -132,6 +133,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     whatsapp: string | null;
     telefone: string | null;
     tipo: TipoCliente;
+    email: string | null;
   };
   const motor = os.motores as unknown as {
     id: string;
@@ -419,7 +421,12 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
           osId={os.id}
           podeGerar={podeEmitir(ctx.papel)}
           faturavel={os.tipo === "normal" && ["pronta", "entregue"].includes(status)}
+          emailCliente={cliente.email}
         />
+      ) : null}
+
+      {podeVerPagar(ctx.papel) && status !== "cancelada" ? (
+        <ResultadoOs osId={os.id} podeLancar={podeMexer(ctx.papel, "pagar")} />
       ) : null}
 
       {!naRecepcao ? (

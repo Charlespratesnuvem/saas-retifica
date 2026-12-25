@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/form-field";
+import { BuscaPorRua, DICA_CEP, DICA_CNPJ, useCep, useCnpj, type CampoEndereco } from "@/components/busca-cadastro";
 import { tratarResultado } from "@/lib/form";
 import { empresaCompletaSchema, type EmpresaCompletaInput } from "@/lib/validation/schemas";
 import { atualizarEmpresa } from "./actions";
@@ -40,6 +41,30 @@ export function EmpresaCompletaForm({
   });
   const { errors, isSubmitting, isDirty } = form.formState;
 
+  const acesso = {
+    ler: (campo: CampoEndereco) => String(form.getValues(campo) ?? ""),
+    gravar: (campo: CampoEndereco, valor: string) =>
+      form.setValue(campo, valor, { shouldDirty: true, shouldValidate: true }),
+  };
+  const cep = useCep(acesso, valores.cep ?? "");
+  const cnpj = useCnpj(valores.cnpj ?? "", (d) => {
+    const vazio = (campo: Campo) => !String(form.getValues(campo) ?? "").trim();
+    const completar = (campo: Campo, valor: string) => {
+      if (valor && vazio(campo)) form.setValue(campo, valor, { shouldDirty: true, shouldValidate: true });
+    };
+    completar("razao_social", d.razao_social);
+    completar("email", d.email);
+    completar("telefone", d.telefone);
+    if (vazio("cep") && vazio("logradouro") && d.cep) {
+      for (const c of ["cep", "logradouro", "numero", "complemento", "bairro", "cidade", "uf", "codigo_ibge"] as const) completar(c, d[c]);
+      cep.aceitar(d.cep);
+    }
+  });
+  const dica: Partial<Record<Campo, string | undefined>> = {
+    cep: cep.aviso ?? DICA_CEP,
+    cnpj: cnpj.aviso ?? DICA_CNPJ,
+  };
+
   async function onSubmit(values: EmpresaCompletaInput) {
     if (tratarResultado(await atualizarEmpresa(values), form.setError)) form.reset(values);
   }
@@ -49,11 +74,22 @@ export function EmpresaCompletaForm({
       <fieldset disabled={!podeEditar || isSubmitting} className="grid gap-4 sm:grid-cols-2">
         {CAMPOS.map(({ nome, label, className, props }) => (
           <div key={nome} className={className}>
-            <FormField id={nome} label={label} error={errors[nome]?.message}>
-              <Input id={nome} aria-invalid={!!errors[nome]} {...props} {...form.register(nome)} />
+            <FormField id={nome} label={label} error={errors[nome]?.message} hint={dica[nome]}>
+              <Input
+                id={nome}
+                aria-invalid={!!errors[nome]}
+                {...props}
+                {...form.register(nome, {
+                  onBlur: (e) => {
+                    if (nome === "cep") void cep.aoSair();
+                    if (nome === "cnpj") void cnpj.aoSair(String(e.target.value));
+                  },
+                })}
+              />
             </FormField>
           </div>
         ))}
+        <BuscaPorRua acesso={acesso} aoEscolher={(c) => cep.aceitar(c, "Endereço preenchido. Falta o número.")} />
       </fieldset>
       {podeEditar ? (
         <div>
