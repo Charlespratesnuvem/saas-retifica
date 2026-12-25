@@ -41,7 +41,8 @@ export async function POST(request: Request) {
     console.error("[operador] foto", upload);
     return erroJson(500, "Não foi possível enviar a foto.");
   }
-  const { error } = await supabase.from("os_fotos").insert({ id: d.id, os_id: d.os_id, etapa: d.etapa, storage_path: caminho });
+  // O caminho é único: repetir o envio não duplica a foto.
+  const { error } = await supabase.from("os_fotos").insert({ os_id: d.os_id, etapa: d.etapa, storage_path: caminho });
   if (error && error.code !== "23505") {
     await supabase.storage.from("os-fotos").remove([caminho]);
     if (error.code === "42501") return erroJson(422, "A OS já foi entregue ou cancelada, e a foto não entrou.");

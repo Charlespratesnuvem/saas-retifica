@@ -9,6 +9,7 @@ import type { Etapa, StatusOs } from "@/lib/os";
 import { colunaDaOs, type LigarHoje } from "@/lib/quadro";
 import { lerQuadroConfig } from "@/lib/quadro-config";
 import { hojeSp } from "@/lib/vendas";
+import { AtualizarSozinho } from "./atualizar-sozinho";
 import { Kanban, type CartaoOs } from "./kanban";
 
 export const metadata: Metadata = { title: "Quadro de produção" };
@@ -20,7 +21,7 @@ export default async function ProducaoPage() {
   const supabase = await createClient();
   const balcao = ["owner", "admin", "atendente"].includes(ctx.papel);
 
-  const [cfg, { data: ordens, error }, { data: abertas }, { data: equipe }, { count: entradas }, { data: ligar }] = await Promise.all([
+  const [cfg, { data: ordens, error }, { data: abertas }, { data: equipe }, { count: entradas }, { data: ligar }, { data: conferir }] = await Promise.all([
     lerQuadroConfig(),
     supabase
       .from("ordens_servico")
@@ -36,6 +37,7 @@ export default async function ProducaoPage() {
     supabase.rpc("nomes_equipe"),
     supabase.from("ordens_servico").select("id", { count: "exact", head: true }).eq("status", "recebida"),
     balcao ? supabase.rpc("ligar_hoje") : Promise.resolve({ data: [] }),
+    supabase.from("os_lancamentos").select("os_id").eq("situacao", "conferir"),
   ]);
   if (error) console.error("[quadro]", error);
 
@@ -54,6 +56,7 @@ export default async function ProducaoPage() {
   }
 
   const nomes = new Map(((equipe ?? []) as { user_id: string; nome: string }[]).map((e) => [e.user_id, e.nome]));
+  const aConferir = new Set((conferir ?? []).map((l) => l.os_id));
   const etapaAberta = new Map((abertas ?? []).map((e) => [e.os_id, e]));
 
   const cartoes: CartaoOs[] = (ordens ?? []).flatMap((o) => {
@@ -91,6 +94,7 @@ export default async function ProducaoPage() {
       faltaPeca: o.aguardando_pecas_desde ? { desde: o.aguardando_pecas_desde, nota: o.aguardando_pecas_nota ?? "" } : null,
       recusado: o.status === "aguardando_aprovacao" && o.orcamento_recusado_em !== null,
       pagamento: pagamentos.get(o.id) ?? null,
+      conferir: aConferir.has(o.id),
     };
   });
 
@@ -130,6 +134,7 @@ export default async function ProducaoPage() {
           {entradas === 1 ? "1 OS na recepção, esperando" : `${entradas} OS na recepção, esperando`} conferência e fotos para entrar no quadro.
         </Link>
       ) : null}
+      <AtualizarSozinho />
       <Kanban cartoes={cartoes} config={cfg} podeMover={podeMover} balcao={balcao} usuarioId={ctx.userId} hoje={hoje} />
     </div>
   );

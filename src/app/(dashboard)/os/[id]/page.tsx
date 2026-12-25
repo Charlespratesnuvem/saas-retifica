@@ -23,6 +23,9 @@ import { publicEnv } from "@/lib/env";
 import { lerQuadroConfig } from "@/lib/quadro-config";
 import { RESULTADO_CONTATO_LABEL, type CobrancaSemAutorizacao, type ResultadoContato } from "@/lib/quadro";
 import { ETAPA_LEAD_LABEL, hojeSp, moeda, type EtapaLead, type Orcamento as OrcamentoJson } from "@/lib/vendas";
+import { LANCAMENTO_LABEL, type TipoLancamento } from "@/lib/operador";
+import { BotaoAcao } from "@/components/form-acao";
+import { conferirLancamento } from "../../producao/actions";
 import { ContatoForm } from "../../producao/contato-form";
 import { AcoesOs } from "./acoes-os";
 import { EncerrarNaoAutorizada } from "./autorizacao";
@@ -76,6 +79,7 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
     { data: compativeis },
     { data: contatos },
     { data: semAutorizacaoDb },
+    { data: aConferir },
     quadro,
   ] = await Promise.all([
     supabase
@@ -124,6 +128,12 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
       .eq("os_id", id)
       .order("created_at", { ascending: false }),
     supabase.rpc("sem_autorizacao_da_os", { p_os_id: id }),
+    supabase
+      .from("os_lancamentos")
+      .select("id, tipo, etapa, user_id, feito_em, medida, nota, motivo")
+      .eq("os_id", id)
+      .eq("situacao", "conferir")
+      .order("feito_em"),
     lerQuadroConfig(),
   ]);
   const nomes = new Map(((equipe ?? []) as { user_id: string; nome: string }[]).map((e) => [e.user_id, e.nome]));
@@ -529,6 +539,36 @@ export default async function OsPage(props: PageProps<"/os/[id]">) {
             ) : (
               <p className="text-sm text-muted-foreground">Nenhuma foto do processo ainda.</p>
             )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {aConferir?.length ? (
+        <Card id="conferir" className="border-red-500">
+          <CardHeader>
+            <CardTitle className="text-base">Conferir lançamentos do operador</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              O operador lançou no app, mas a OS já tinha mudado. Nada foi alterado: acerte pelo quadro, se precisar, e marque como conferido.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <ul className="grid gap-3 text-sm" aria-label="Lançamentos a conferir">
+              {aConferir.map((l) => (
+                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+                  <div>
+                    <p className="font-medium">
+                      {nomes.get(l.user_id) ?? "Operador"}: “{LANCAMENTO_LABEL[l.tipo as TipoLancamento]}” em {ETAPA_LABEL[l.etapa as Etapa]}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {[dataBr(l.feito_em, true), l.medida ? `medida final ${l.medida}` : null, l.nota ? `falta ${l.nota}` : null, l.motivo]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  {balcao ? <BotaoAcao acao={conferirLancamento.bind(null, id, l.id)}>Conferido</BotaoAcao> : null}
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
       ) : null}

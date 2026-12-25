@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Boxes, Building2, ClipboardList, Cog, Columns3, Contact, CreditCard, Factory, Landmark, LayoutDashboard, Megaphone, ReceiptText, Tags, TrendingUp, Users, Wallet } from "lucide-react";
+import { Boxes, Building2, ClipboardList, Cog, Columns3, Contact, CreditCard, Factory, Landmark, LayoutDashboard, Megaphone, ReceiptText, Smartphone, Tags, TrendingUp, Users, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITENS = [
@@ -10,6 +10,7 @@ const ITENS = [
   { href: "/vendas", label: "Vendas", icon: TrendingUp },
   { href: "/os", label: "Ordens de Serviço", icon: ClipboardList },
   { href: "/producao", label: "Quadro de produção", icon: Factory },
+  { href: "/operador", label: "App do operador", icon: Smartphone },
   { href: "/estoque", label: "Estoque", icon: Boxes },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/fiscal", label: "Fiscal", icon: ReceiptText },

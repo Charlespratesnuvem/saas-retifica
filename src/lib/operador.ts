@@ -44,6 +44,8 @@ export type LancamentoLocal = {
   foto?: Blob;
   /** O lançamento já chegou; falta só a foto. */
   lancado?: boolean;
+  /** Recusado pelo servidor: não tenta de novo, espera o operador descartar. */
+  erro?: string;
 };
 
 export type PecaNaTela = PecaOperador & { aguardandoEnvio: boolean };
@@ -54,7 +56,7 @@ export function aplicarPendentes(lista: ListaOperador, fila: LancamentoLocal[]) 
   const pecas = new Map<string, PecaNaTela>(lista.pecas.map((p) => [p.os_id, { ...p, aguardandoEnvio: false }]));
   const terminadas: TerminadaNaTela[] = lista.terminadas.map((t) => ({ ...t, aguardandoEnvio: false }));
   for (const l of fila) {
-    if (l.lancado) continue;
+    if (l.lancado || l.erro) continue;
     const p = pecas.get(l.os_id);
     if (l.tipo === "terminou") {
       if (p?.etapa === l.etapa) pecas.delete(l.os_id);
