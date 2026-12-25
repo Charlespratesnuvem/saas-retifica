@@ -74,6 +74,10 @@ jobs:
       FOCUSNFE_API_URL: http://127.0.0.1:4011
       E2E_FOCUS_PORTA: "4011"
       FISCAL_ROTINA_SEGUNDOS: "5"
+      # Assistente: simulador da Anthropic.
+      ANTHROPIC_API_URL: http://127.0.0.1:4012
+      E2E_CLAUDE_PORTA: "4012"
+      RESUMO_ROTINA_SEGUNDOS: "5"
       CREDENCIAIS_CHAVE: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
     steps:
       - uses: actions/checkout@v4

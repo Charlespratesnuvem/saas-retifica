@@ -11,6 +11,8 @@ const serverSchema = z.object({
   ASAAS_API_URL: z.url().optional(),
   /** Só para testes: troca o endereço da Focus NFe por um simulador. */
   FOCUSNFE_API_URL: z.url().optional(),
+  /** Só para testes: troca o endereço da Anthropic por um simulador. */
+  ANTHROPIC_API_URL: z.url().optional(),
 });
 
 export function serverEnv() {
@@ -21,5 +23,6 @@ export function serverEnv() {
     CREDENCIAIS_CHAVE: process.env.CREDENCIAIS_CHAVE || undefined,
     ASAAS_API_URL: process.env.ASAAS_API_URL || undefined,
     FOCUSNFE_API_URL: process.env.FOCUSNFE_API_URL || undefined,
+    ANTHROPIC_API_URL: process.env.ANTHROPIC_API_URL || undefined,
   });
 }
