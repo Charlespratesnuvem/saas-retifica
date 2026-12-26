@@ -3,7 +3,7 @@
 import http from 'node:http';
 
 export async function simuladorAsaas(porta) {
-  const estado = { clientes: [], pagamentos: [], webhooks: [], chamadas: [], falharProximaCriacao: false };
+  const estado = { clientes: [], pagamentos: [], webhooks: [], extrato: [], chamadas: [], falharProximaCriacao: false };
   let seq = 0;
   const servidor = http.createServer(async (req, res) => {
     let corpo = '';
@@ -18,6 +18,12 @@ export async function simuladorAsaas(porta) {
     if (rota === 'GET /customers') return responder(200, { data: estado.clientes.filter((c) => c.cpfCnpj === url.searchParams.get('cpfCnpj')) });
     if (rota === 'POST /customers') { const c = { id: `cus_${++seq}`, ...json }; estado.clientes.push(c); return responder(200, c); }
     if (rota === 'POST /webhooks') { const w = { id: `wh_${++seq}`, ...json }; estado.webhooks.push(w); return responder(200, w); }
+    if (rota === 'GET /financialTransactions') {
+      const [ini, fim, pular, limite] = ['startDate', 'finishDate', 'offset', 'limit'].map((k) => url.searchParams.get(k));
+      const todos = estado.extrato.filter((t) => t.date >= ini && t.date <= fim);
+      const data = todos.slice(Number(pular), Number(pular) + Number(limite));
+      return responder(200, { object: 'list', hasMore: Number(pular) + data.length < todos.length, totalCount: todos.length, data });
+    }
     if (rota === 'GET /payments') return responder(200, { data: estado.pagamentos.filter((p) => p.externalReference === url.searchParams.get('externalReference')) });
     if (rota === 'POST /payments') {
       const id = `pay_${Date.now()}${++seq}`;

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Landmark, Plus } from "lucide-react";
 import { requireEmpresa } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -70,14 +70,24 @@ export default async function FinanceiroPage(props: PageProps<"/financeiro">) {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Financeiro</h1>
-        {podeMexer(ctx.papel, f.tipo) ? (
-          <Button asChild>
-            <Link href={`/financeiro/novo?tipo=${f.tipo}`}>
-              <Plus aria-hidden className="size-4" />
-              {f.tipo === "receber" ? "Nova conta a receber" : "Nova conta a pagar"}
-            </Link>
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {verPagar ? (
+            <Button asChild variant="outline">
+              <Link href="/financeiro/conciliacao">
+                <Landmark aria-hidden className="size-4" />
+                Conciliação bancária
+              </Link>
+            </Button>
+          ) : null}
+          {podeMexer(ctx.papel, f.tipo) ? (
+            <Button asChild>
+              <Link href={`/financeiro/novo?tipo=${f.tipo}`}>
+                <Plus aria-hidden className="size-4" />
+                {f.tipo === "receber" ? "Nova conta a receber" : "Nova conta a pagar"}
+              </Link>
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <Suspense fallback={null}>

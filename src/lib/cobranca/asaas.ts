@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { serverEnv } from "@/lib/env.server";
 import type { FormaPagamento, MetodoCobranca } from "@/lib/financeiro";
-import { ErroCobranca, type Aviso, type EstadoCobranca, type ProvedorCobranca, type SituacaoExterna } from "./tipos";
+import { ErroCobranca, type Aviso, type EstadoCobranca, type MovimentoExtrato, type ProvedorCobranca, type SituacaoExterna } from "./tipos";
 
 // Documentação: https://docs.asaas.com
 
@@ -162,6 +162,34 @@ const EVENTOS: Record<string, { situacao: SituacaoExterna | null; forcar?: boole
   PAYMENT_AWAITING_CHARGEBACK_REVERSAL: { situacao: "contestada" },
 };
 
+const extratoSchema = z.object({
+  hasMore: z.boolean().nullish(),
+  data: z.array(
+    z.object({
+      id: z.string().min(1),
+      value: z.number(),
+      balance: z.number().nullish(),
+      type: z.string().nullish(),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}/),
+      description: z.string().nullish(),
+      paymentId: z.string().nullish(),
+    }),
+  ),
+});
+const PAGINA_EXTRATO = 100;
+const PAGINAS_EXTRATO = 50;
+
+/** Tipo novo ou desconhecido cai em "movimento" e vai para conferência. */
+function naturezaDoExtrato(tipo: string, valor: number): MovimentoExtrato["natureza"] {
+  if (tipo === "PAYMENT_RECEIVED") return "cobranca";
+  if (tipo === "PAYMENT_FEE") return "taxa_cobranca";
+  if (tipo === "PAYMENT_REVERSAL") return "estorno";
+  // Antecipação entra agora e sai quando o cliente paga; bloqueio volta depois.
+  if (/^(RECEIVABLE_ANTICIPATION_(GROSS_CREDIT|DEBIT)|PAYMENT_CUSTODY_BLOCK(_REVERSAL)?)$/.test(tipo)) return "interna";
+  if (tipo.endsWith("_FEE") && valor < 0) return "taxa";
+  return "movimento";
+}
+
 const avisoSchema = z.object({ id: z.string().min(1).max(200), event: z.string().min(1).max(100), payment: pagamentoSchema });
 const listaSchema = z.object({ data: z.array(z.unknown()) });
 const comId = z.object({ id: z.string().min(1) });
@@ -219,6 +247,34 @@ export const asaas: ProvedorCobranca = {
 
   async cancelarCobranca(chave, externoId) {
     await chamar(chave, "DELETE", `/payments/${encodeURIComponent(externoId)}`);
+  },
+
+  async listarExtrato(chave, desde, ate) {
+    const movimentos: MovimentoExtrato[] = [];
+    let saldo: number | null = null;
+    for (let pagina = 0; pagina < PAGINAS_EXTRATO; pagina++) {
+      const q = new URLSearchParams({
+        startDate: desde,
+        finishDate: ate,
+        order: "asc",
+        limit: String(PAGINA_EXTRATO),
+        offset: String(pagina * PAGINA_EXTRATO),
+      });
+      const r = ler(extratoSchema, await chamar(chave, "GET", `/financialTransactions?${q}`));
+      for (const t of r.data) {
+        saldo = t.balance ?? saldo;
+        movimentos.push({
+          externo_id: t.id,
+          data: t.date.slice(0, 10),
+          valor: t.value,
+          descricao: t.description?.trim() || t.type || "Movimento do Asaas",
+          natureza: naturezaDoExtrato(t.type ?? "", t.value),
+          cobranca_externa_id: t.paymentId ?? undefined,
+        });
+      }
+      if (!r.hasMore || !r.data.length) break;
+    }
+    return { movimentos, saldo };
   },
 
   async configurarWebhook(chave, { url, token, email, anteriorId }) {

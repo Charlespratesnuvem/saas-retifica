@@ -12,7 +12,7 @@ export async function Conferencias() {
   const { papel } = await requireEmpresa();
   if (!podeVerFiscal(papel) && !podeVerFinanceiro(papel)) return null;
   const supabase = await createClient();
-  const [{ data: fila }, { count: rejeitadas }, { count: vencidas }] = await Promise.all([
+  const [{ data: fila }, { count: rejeitadas }, { count: vencidas }, { count: extrato }] = await Promise.all([
     supabase
       .from("faturamentos")
       .select("os_id, mensagem, ordens_servico(numero)")
@@ -26,8 +26,10 @@ export async function Conferencias() {
       .eq("tipo", "receber")
       .eq("status", "aberto")
       .lt("vencimento", hojeSp()),
+    // O RLS só mostra o extrato a quem vê o financeiro inteiro.
+    supabase.from("extrato_linhas").select("id", { count: "exact", head: true }).eq("situacao", "pendente"),
   ]);
-  if (!fila?.length && !rejeitadas && !vencidas) return null;
+  if (!fila?.length && !rejeitadas && !vencidas && !extrato) return null;
   return (
     <Card data-testid="conferencias">
       <CardHeader>
@@ -48,6 +50,13 @@ export async function Conferencias() {
             <li>
               <Link href="/fiscal?situacao=rejeitada" className="underline">
                 {rejeitadas === 1 ? "1 nota rejeitada" : `${rejeitadas} notas rejeitadas`}
+              </Link>
+            </li>
+          ) : null}
+          {extrato ? (
+            <li>
+              <Link href="/financeiro/conciliacao" className="underline">
+                {extrato === 1 ? "1 movimento do banco sem par" : `${extrato} movimentos do banco sem par`}
               </Link>
             </li>
           ) : null}

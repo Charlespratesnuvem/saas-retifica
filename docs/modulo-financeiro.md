@@ -6,7 +6,7 @@ Financeiro simples para o dia a dia, ligado às OS e às compras, com um serviç
 
 | Entra na Fase 4 | Fica para depois |
 | --- | --- |
-| Contas a receber e a pagar, parcelas, contas que se repetem | Conciliação bancária por OFX |
+| Contas a receber e a pagar, parcelas, contas que se repetem | Conciliação bancária (feita em 26/12/2026, ver `modulo-conciliacao.md`) |
 | Conta a receber criada na aprovação da OS | DRE, centros de custo e lucro por OS |
 | Contas a pagar criadas pelas duplicatas da nota de compra | Tabela de taxas por bandeira de cartão |
 | Resumo do mês: recebido, pago, saldo, a receber, a pagar, atrasado | Assinatura do próprio SaaS |
