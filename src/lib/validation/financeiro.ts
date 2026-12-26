@@ -91,3 +91,27 @@ export const conectarSchema = z.object({
   chave: z.string().trim().min(20, { error: "Cole a chave de API completa" }).max(500),
 });
 export type ConectarInput = z.input<typeof conectarSchema>;
+
+export const DIFERENCAS = ["desconto", "aberto", "juros", "taxa"] as const;
+export const conciliarSchema = z.object({
+  linha_id: z.uuid(),
+  lancamentos: z.array(z.uuid()).min(1, { error: "Escolha pelo menos uma conta" }).max(50),
+  diferenca: z.enum(DIFERENCAS).nullish(),
+});
+export type ConciliarInput = z.input<typeof conciliarSchema>;
+
+export const lancarLinhaSchema = z.object({
+  linha_id: z.uuid(),
+  descricao: z.string().trim().min(2, { error: "Informe a descrição" }).max(200),
+  categoria: z.string().min(1, { error: "Escolha a categoria" }),
+});
+
+export const ignorarLinhaSchema = z
+  .object({ linha_id: z.uuid(), motivo: z.enum(["transferencia", "outro"]), observacao: opcional(500) })
+  .refine((d) => d.motivo === "transferencia" || (d.observacao ?? "").length >= 3, {
+    path: ["observacao"],
+    error: "Informe o motivo",
+  });
+export type IgnorarLinhaInput = z.input<typeof ignorarLinhaSchema>;
+
+export const buscarContasSchema = z.object({ linha_id: z.uuid(), q: z.string().trim().max(80) });

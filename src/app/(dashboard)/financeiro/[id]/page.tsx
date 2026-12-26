@@ -39,7 +39,8 @@ export default async function ContaPage(props: PageProps<"/financeiro/[id]">) {
         `id, tipo, origem, descricao, categoria, valor, valor_pago, vencimento, status, parcela, parcelas, grupo_id, pago_em,
          forma_pagamento, cobranca_id, observacao, motivo_cancelamento, os_id, nota_entrada_id,
          clientes(id, nome, whatsapp), fornecedores(nome, nome_fantasia), ordens_servico!lancamentos_tenant_id_os_id_fkey(id, numero),
-         custo_os:ordens_servico!lancamentos_tenant_id_custo_os_id_fkey(id, numero), notas_entrada(id, numero)`,
+         custo_os:ordens_servico!lancamentos_tenant_id_custo_os_id_fkey(id, numero), notas_entrada(id, numero),
+         extrato_vinculos(extrato_linhas(data, descricao, contas_bancarias(nome)))`,
       )
       .eq("id", id)
       .maybeSingle(),
@@ -70,6 +71,12 @@ export default async function ContaPage(props: PageProps<"/financeiro/[id]">) {
   const os = c.ordens_servico as unknown as { id: string; numero: number } | null;
   const custoOs = c.custo_os as unknown as { id: string; numero: number } | null;
   const nota = c.notas_entrada as unknown as { id: string; numero: number } | null;
+  // Uma conta tem no máximo um movimento; a API devolve objeto ou lista.
+  const vinculo = [c.extrato_vinculos].flat()[0] as unknown as
+    | { extrato_linhas: { data: string; descricao: string; contas_bancarias: { nome: string } } | null }
+    | null
+    | undefined;
+  const extrato = vinculo?.extrato_linhas;
   const linhas = (cobrancas ?? []) as CobrancaLinha[];
   const temCobranca = linhas.some((l) => COBRANCA_ABERTA.includes(l.status as StatusCobranca));
   const mexe = podeMexer(ctx.papel, tipo);
@@ -125,6 +132,12 @@ export default async function ContaPage(props: PageProps<"/financeiro/[id]">) {
                 {c.cobranca_id ? " · baixa automática" : ""}
               </Dado>
             </>
+          ) : null}
+          {extrato ? (
+            <Dado rotulo="Conferido no extrato">
+              {dataBr(extrato.data)} · {extrato.contas_bancarias.nome}
+              <span className="block text-xs text-muted-foreground">{extrato.descricao}</span>
+            </Dado>
           ) : null}
           {os ? (
             <Dado rotulo="Origem">

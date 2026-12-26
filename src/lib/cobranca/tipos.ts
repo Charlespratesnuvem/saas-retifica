@@ -46,6 +46,22 @@ export type Aviso = EstadoCobranca & {
   forcar: boolean;
 };
 
+export type MovimentoExtrato = {
+  externo_id: string;
+  /** AAAA-MM-DD */
+  data: string;
+  /** Negativo = saída. */
+  valor: number;
+  descricao: string;
+  /**
+   * cobranca: pagamento de uma cobrança; taxa_cobranca: taxa já descontada no
+   * valor líquido dela; taxa: outra tarifa; estorno: devolução de uma cobrança;
+   * interna: entra e sai sem ser receita nem despesa; movimento: o resto.
+   */
+  natureza: "movimento" | "cobranca" | "taxa_cobranca" | "taxa" | "estorno" | "interna";
+  cobranca_externa_id?: string;
+};
+
 /**
  * O que um serviço de cobrança precisa saber fazer. Para ligar outro serviço,
  * implemente esta interface, registre em ./index.ts e crie a rota do webhook.
@@ -68,6 +84,8 @@ export interface ProvedorCobranca {
     chave: string,
     dados: { url: string; token: string; email: string; anteriorId: string | null },
   ): Promise<string>;
+  /** Extrato da conta, do mais antigo para o mais novo. Serviço sem extrato não implementa. */
+  listarExtrato?(chave: string, desde: string, ate: string): Promise<{ movimentos: MovimentoExtrato[]; saldo: number | null }>;
   /** Cabeçalho em que o serviço devolve o token do webhook. */
   cabecalhoToken: string;
   /** Traduz o corpo do webhook; null se não for um aviso de cobrança válido. */

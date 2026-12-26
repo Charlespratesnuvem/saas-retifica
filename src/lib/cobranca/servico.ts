@@ -10,7 +10,7 @@ import { ErroCobranca, type EstadoCobranca } from "./tipos";
  * tenantId, que vem da sessão (requireEmpresa), nunca do formulário.
  */
 
-async function conexao(tenantId: string, integracaoId: string) {
+export async function conexao(tenantId: string, integracaoId: string) {
   const { data } = await createAdminClient()
     .from("integracoes_cobranca")
     .select("id, provedor, integracoes_cobranca_credenciais(chave_cifrada)")
