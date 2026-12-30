@@ -52,7 +52,7 @@ update public.checklist_modelos set fotos_minimas = 0;
 select public.criar_ficha_padrao((select id from public.modelos_motor where modelo = 'OM 366'));
 
 select is((select count(*)::int from public.motivos_perda), 7, 'motivos de perda semeados');
-select is((select count(*)::int from public.servicos), 14, 'serviços usuais semeados');
+select is((select count(*)::int from public.servicos), 15, 'serviços usuais semeados');
 select is((select count(*)::int from public.integracoes_vendas), 1, 'tokens de integração criados');
 insert into t select 'webhook', webhook_token from public.integracoes_vendas;
 insert into t select 'form', formulario_token from public.integracoes_vendas;
@@ -204,7 +204,7 @@ select is(
   (select count(*)::int from public.leads) + (select count(*)::int from public.os_itens)
   + (select count(*)::int from public.lead_historico),
   0, 'outra empresa não vê leads, itens nem histórico');
-select is((select count(*)::int from public.servicos), 14, 'outra empresa só vê os próprios serviços');
+select is((select count(*)::int from public.servicos), 15, 'outra empresa só vê os próprios serviços');
 select isnt((select webhook_token from public.integracoes_vendas), pg_temp.s('webhook'), 'tokens são por empresa');
 
 select * from finish();

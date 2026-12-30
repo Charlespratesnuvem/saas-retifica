@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { dataBr, numeroOs } from "@/lib/os";
+import type { CobrancaSemAutorizacao } from "@/lib/quadro";
 import { moeda, quantidadeBr, type ItemOrcamento, type Orcamento } from "@/lib/vendas";
 import { Resposta } from "./resposta";
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 type Publico = {
   numero: number;
-  situacao: "aguardando" | "aprovado" | "recusado" | "vencido" | "em_revisao";
+  situacao: "aguardando" | "aprovado" | "recusado" | "vencido" | "em_revisao" | "encerrado";
   enviado_em: string | null;
   aprovado_em: string | null;
   aprovado_por: string | null;
@@ -24,6 +25,7 @@ type Publico = {
   motor: string;
   portal_token: string;
   orcamento: Orcamento;
+  sem_autorizacao: CobrancaSemAutorizacao | null;
   analise: { diagnostico: string | null; recomendacoes: string | null } | null;
 };
 
@@ -88,6 +90,10 @@ export default async function OrcamentoPublicoPage(props: PageProps<"/p/orcament
         <p className="rounded-lg border p-4 text-sm" data-testid="situacao-orcamento">
           Você recusou este orçamento. A retífica vai entrar em contato. Se mudou de ideia, ainda pode aprovar abaixo.
         </p>
+      ) : o.situacao === "encerrado" ? (
+        <p className="rounded-lg border p-4 text-sm" data-testid="situacao-orcamento">
+          Este orçamento foi encerrado sem autorização. Para retomar o serviço, fale com a retífica.
+        </p>
       ) : o.situacao === "vencido" ? (
         <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm" data-testid="situacao-orcamento">
           Este orçamento venceu em {dataBr(orc.validade)}. Fale com a retífica para receber os valores atualizados.
@@ -141,6 +147,12 @@ export default async function OrcamentoPublicoPage(props: PageProps<"/p/orcament
       {o.situacao === "aguardando" || o.situacao === "recusado" ? (
         <section className="grid gap-3 rounded-lg border p-4" aria-label="Aprovação">
           <h2 className="text-base font-medium">Aprovar o orçamento</h2>
+          {Number(o.sem_autorizacao?.total) > 0 ? (
+            <p className="text-sm text-muted-foreground" data-testid="sem-autorizacao">
+              Se você não aprovar, paga só o que já foi feito: {o.sem_autorizacao!.itens.map((i) => i.descricao).join(" e ")},{" "}
+              {moeda(o.sem_autorizacao!.total)}.
+            </p>
+          ) : null}
           <Resposta token={token} total={moeda(orc.total)} podeRecusar={o.situacao === "aguardando"} />
         </section>
       ) : null}

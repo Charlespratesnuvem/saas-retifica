@@ -8,9 +8,9 @@ import { FormField } from "@/components/form-field";
 import { tratarResultado } from "@/lib/form";
 import { atualizarDadosOs } from "../actions";
 
-type Valores = { relato_cliente: string; previsao_entrega: string };
+type Valores = { relato_cliente: string; previsao_entrega: string; numero_externo: string };
 
-export function DadosOsForm({ osId, valores, podeEditar }: { osId: string; valores: Valores; podeEditar: boolean }) {
+export function DadosOsForm({ osId, valores, podeEditar, usaNumeroExterno }: { osId: string; valores: Valores; podeEditar: boolean; usaNumeroExterno: boolean }) {
   const form = useForm<Valores>({ defaultValues: valores });
   const { errors, isSubmitting, isDirty } = form.formState;
 
@@ -27,6 +27,11 @@ export function DadosOsForm({ osId, valores, podeEditar }: { osId: string; valor
         <FormField id="os-previsao" label="Previsão de entrega" error={errors.previsao_entrega?.message}>
           <Input id="os-previsao" type="date" {...form.register("previsao_entrega")} />
         </FormField>
+        {usaNumeroExterno ? (
+          <FormField id="os-externo" label="Número no Master Key" error={errors.numero_externo?.message}>
+            <Input id="os-externo" maxLength={20} {...form.register("numero_externo")} />
+          </FormField>
+        ) : null}
       </fieldset>
       {podeEditar ? (
         <div>

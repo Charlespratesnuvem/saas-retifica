@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { createClient } from "@/lib/supabase/server";
 import { mensagemDeErro } from "@/lib/actions";
 import { CATEGORIAS, FORMA_LABEL, FORMAS_PAGAMENTO, TIPOS_LANCAMENTO, type TipoLancamento } from "@/lib/financeiro";
-import { ACAO_STATUS_LABEL, PROXIMOS_STATUS, STATUS_OS, STATUS_OS_LABEL, dataBr, numeroOs, type StatusOs } from "@/lib/os";
+import { ACAO_STATUS_LABEL, STATUS_OS, STATUS_OS_LABEL, dataBr, numeroOs, proximosStatus, type EntradaOs, type StatusOs } from "@/lib/os";
 import { moeda } from "@/lib/vendas";
 
 export type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -55,12 +55,12 @@ async function avisoDeNotas(sb: Supabase): Promise<[string, string][]> {
 async function osPorNumero(sb: Supabase, numero: number) {
   const { data: o, error } = await sb
     .from("ordens_servico")
-    .select("id, numero, status, previsao_entrega, clientes(nome)")
+    .select("id, numero, status, entrada, previsao_entrega, clientes(nome)")
     .eq("numero", numero)
     .maybeSingle();
   if (error) throw new Error(`os: ${error.message}`);
   if (!o) throw new ErroConsulta(`A OS ${numero} não existe.`);
-  return { ...o, status: o.status as StatusOs, cliente: (o.clientes as unknown as { nome: string }).nome };
+  return { ...o, status: o.status as StatusOs, entrada: o.entrada as EntradaOs, cliente: (o.clientes as unknown as { nome: string }).nome };
 }
 
 export const ACOES = {
@@ -214,6 +214,7 @@ export const ACOES = {
   avancar_os: acao({
     descricao:
       "Propõe passar uma OS para a próxima situação. Ordem: recebida, em_analise, aguardando_aprovacao, aprovada, em_execucao, pronta, entregue. " +
+      "Serviço já autorizado na entrada vai de recebida direto para aprovada. " +
       "O sistema recusa se faltar foto, análise, orçamento ou peça. Não cancela OS.",
     entrada: z.object({
       os_numero: z.number().int().positive(),
@@ -222,8 +223,8 @@ export const ACOES = {
     }),
     preparar: async (sb, d) => {
       const o = await osPorNumero(sb, d.os_numero);
-      if (!PROXIMOS_STATUS[o.status].includes(d.para)) {
-        const pode = PROXIMOS_STATUS[o.status];
+      const pode = proximosStatus(o.status, o.entrada);
+      if (!pode.includes(d.para)) {
         throw new ErroConsulta(`A OS está em "${o.status}". ${pode.length ? `Só pode ir para: ${pode.join(", ")}.` : "Não muda mais."}`);
       }
       return {

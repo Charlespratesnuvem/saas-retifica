@@ -58,7 +58,7 @@ export function ClienteForm({
   /** Ao cadastrar a partir de um lead, o cliente já fica ligado a ele. */
   leadId?: string;
   /** Cadastro dentro de outra tela (abertura da OS): segue nela em vez de ir para o cliente. */
-  aoCriar?: (cliente: { id: string; nome: string }) => void;
+  aoCriar?: (cliente: { id: string; nome: string; tipo: ClienteInput["tipo"] }) => void;
 }) {
   const router = useRouter();
   const form = useForm<ClienteInput>({
@@ -108,7 +108,7 @@ export function ClienteForm({
     }
     const resultado = await criarCliente(values, leadId);
     if (tratarResultado(resultado, form.setError) && resultado.ok && resultado.data) {
-      if (aoCriar) return aoCriar({ id: resultado.data.id, nome: values.nome.trim() });
+      if (aoCriar) return aoCriar({ id: resultado.data.id, nome: values.nome.trim(), tipo: values.tipo });
       router.push(`/clientes/${resultado.data.id}?aba=motores`);
     }
   }

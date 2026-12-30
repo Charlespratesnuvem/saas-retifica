@@ -60,7 +60,7 @@ select throws_ok($$ select public.iniciar_analise(pg_temp.v('os')) $$, '22023',
 
 update public.os_checklist_itens set recebido = true;
 select public.avancar_os(pg_temp.v('os'), 'em_analise');
-select is((select etapa_atual from public.ordens_servico), 'desmontagem', 'OS em análise começa na desmontagem');
+select is((select etapa_atual from public.ordens_servico), 'lavagem_quimica', 'OS em análise começa na lavação');
 
 select throws_ok($$ select public.avancar_os(pg_temp.v('os'), 'aguardando_aprovacao') $$, '22023',
   'Conclua a Análise Dimensional e Diagnóstico antes de enviar para aprovação', 'aprovação exige análise concluída');

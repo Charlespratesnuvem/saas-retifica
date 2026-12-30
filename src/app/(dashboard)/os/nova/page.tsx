@@ -3,9 +3,12 @@ import Link from "next/link";
 import { requireEmpresa } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/card";
+import { lerQuadroConfig } from "@/lib/quadro-config";
+import type { TipoCliente } from "@/lib/validation/clientes";
 import { uuidSchema } from "@/lib/validation/schemas";
 import { podeCadastrar } from "../../clientes/permissoes";
 import { NovaOsForm } from "./nova-os-form";
+import type { ServicoOpcao } from "./servicos-autorizados";
 import { listarMotores } from "../actions";
 
 export const metadata: Metadata = { title: "Nova OS" };
@@ -16,23 +19,22 @@ export default async function NovaOsPage(props: PageProps<"/os/nova">) {
   const clienteParam = Array.isArray(sp.cliente) ? sp.cliente[0] : sp.cliente;
   const motorParam = Array.isArray(sp.motor) ? sp.motor[0] : sp.motor;
 
-  let inicial: { cliente: { id: string; nome: string }; motores: Awaited<ReturnType<typeof listarMotores>> } | null =
+  let inicial: { cliente: { id: string; nome: string; tipo: TipoCliente }; motores: Awaited<ReturnType<typeof listarMotores>> } | null =
     null;
   const supabase = await createClient();
-  const { data: modelos } = await supabase
-    .from("modelos_motor")
-    .select("id, fabricante, modelo")
-    .eq("ativo", true)
-    .order("fabricante")
-    .order("modelo");
+  const [{ data: modelos }, { data: servicos }, quadro] = await Promise.all([
+    supabase.from("modelos_motor").select("id, fabricante, modelo").eq("ativo", true).order("fabricante").order("modelo"),
+    supabase.from("servicos").select("id, descricao, preco, preco_oficina, preco_frotista").eq("ativo", true).order("descricao"),
+    lerQuadroConfig(),
+  ]);
   if (clienteParam && uuidSchema.safeParse(clienteParam).success) {
     const { data: c } = await supabase
       .from("clientes")
-      .select("id, nome")
+      .select("id, nome, tipo")
       .eq("id", clienteParam)
       .eq("ativo", true)
       .maybeSingle();
-    if (c) inicial = { cliente: c, motores: await listarMotores(c.id) };
+    if (c) inicial = { cliente: c as { id: string; nome: string; tipo: TipoCliente }, motores: await listarMotores(c.id) };
   }
 
   return (
@@ -43,7 +45,7 @@ export default async function NovaOsPage(props: PageProps<"/os/nova">) {
         </Link>
         <h1 className="text-2xl font-semibold">Nova OS</h1>
         <p className="text-sm text-muted-foreground">
-          Cliente, motor e entrada na mesma tela. Depois de abrir, você faz a conferência das peças recebidas e as fotos da recepção.
+          Cliente, motor e entrada na mesma tela. Se o cliente já autorizou o serviço, a peça vai direto para a usinagem.
         </p>
       </div>
       <Card>
@@ -51,6 +53,9 @@ export default async function NovaOsPage(props: PageProps<"/os/nova">) {
           <NovaOsForm
             inicial={inicial}
             modelos={(modelos ?? []).map((m) => ({ id: m.id, nome: `${m.fabricante} ${m.modelo}` }))}
+            servicos={(servicos ?? []) as ServicoOpcao[]}
+            podeAutorizar={["owner", "admin", "atendente"].includes(ctx.papel)}
+            usaNumeroExterno={quadro.usa_numero_externo}
             podeCadastrar={podeCadastrar(ctx.papel)}
             motorInicial={inicial?.motores.some((m) => m.id === motorParam) ? motorParam : undefined}
           />

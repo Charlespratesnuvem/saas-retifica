@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, Boxes, Building2, ChartColumn, ClipboardList, Cog, Contact, CreditCard, Factory, Landmark, LayoutDashboard, Megaphone, ReceiptText, Sparkles, Tags, TrendingUp, Users, Wallet } from "lucide-react";
+import { Bot, Boxes, Building2, ChartColumn, ClipboardList, Cog, Columns3, Contact, CreditCard, Factory, Landmark, LayoutDashboard, Megaphone, ReceiptText, Smartphone, Sparkles, Tags, TrendingUp, Users, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITENS = [
@@ -11,13 +11,15 @@ const ITENS = [
   { href: "/relatorios", label: "Relatórios", icon: ChartColumn },
   { href: "/vendas", label: "Vendas", icon: TrendingUp },
   { href: "/os", label: "Ordens de Serviço", icon: ClipboardList },
-  { href: "/producao", label: "Chão de fábrica", icon: Factory },
+  { href: "/producao", label: "Quadro de produção", icon: Factory },
+  { href: "/operador", label: "App do operador", icon: Smartphone },
   { href: "/estoque", label: "Estoque", icon: Boxes },
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/fiscal", label: "Fiscal", icon: ReceiptText },
   { href: "/clientes", label: "Clientes", icon: Contact },
   { href: "/configuracoes/motores", label: "Modelos de motor", icon: Cog },
   { href: "/configuracoes/servicos", label: "Serviços e preços", icon: Tags },
+  { href: "/configuracoes/quadro", label: "Configurar quadro", icon: Columns3 },
   { href: "/configuracoes/vendas", label: "Captação de leads", icon: Megaphone },
   { href: "/configuracoes/cobranca", label: "Cobrança online", icon: CreditCard },
   { href: "/configuracoes/fiscal", label: "Configuração fiscal", icon: Landmark },

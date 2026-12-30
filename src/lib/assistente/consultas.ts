@@ -65,7 +65,7 @@ export const CONSULTAS = {
       let q = sb
         .from("ordens_servico")
         .select(
-          "id, numero, tipo, status, etapa_atual, data_entrada, previsao_entrega, data_entrega, orcamento_aprovado_em, total_aprovado:orcamento_snapshot->total, clientes!inner(nome, busca), motores(descricao, modelos_motor(fabricante, modelo))",
+          "id, numero, tipo, status, etapa_atual, aguardando_pecas_desde, nao_autorizada_em, faturada_em, data_entrada, previsao_entrega, data_entrega, orcamento_aprovado_em, total_aprovado:orcamento_snapshot->total, clientes!inner(nome, busca), motores(descricao, modelos_motor(fabricante, modelo))",
           { count: "exact" },
         )
         .order("numero", { ascending: false })
@@ -102,7 +102,7 @@ export const CONSULTAS = {
         await sb
           .from("ordens_servico")
           .select(
-            "id, numero, tipo, status, etapa_atual, relato_cliente, data_entrada, previsao_entrega, data_entrega, motivo_cancelamento, orcamento_desconto, orcamento_enviado_em, orcamento_aprovado_em, orcamento_recusado_em, orcamento_recusa_motivo, clientes(id, nome, tipo)",
+            "id, numero, tipo, status, entrada, etapa_atual, aguardando_pecas_desde, aguardando_pecas_nota, nao_autorizada_em, nao_autorizada_motivo, faturada_em, relato_cliente, data_entrada, previsao_entrega, data_entrega, motivo_cancelamento, orcamento_desconto, orcamento_enviado_em, orcamento_aprovado_em, orcamento_recusado_em, orcamento_recusa_motivo, clientes(id, nome, tipo)",
           )
           .eq("numero", d.numero)
           .maybeSingle(),

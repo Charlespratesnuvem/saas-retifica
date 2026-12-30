@@ -26,6 +26,8 @@ create or replace function pg_temp.v(p text) returns uuid language sql as $$ sel
 
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1', 'ana@a.com');
 select public.criar_empresa('Retífica A');
+-- Esta empresa usa as duas etapas opcionais.
+select public.salvar_quadro_config(true, true, true, '{1,3,7}', 15::smallint, '{}');
 update public.checklist_modelos set fotos_minimas = 0;
 insert into public.clientes (tipo, nome, cpf_cnpj) values ('pf', 'João Pereira', '52998224725');
 insert into public.motores (cliente_id, modelo_motor_id)

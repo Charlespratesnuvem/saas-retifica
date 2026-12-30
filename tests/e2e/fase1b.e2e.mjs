@@ -91,13 +91,13 @@ const toast = (p, t) => p.getByText(t, { exact: true }).first().waitFor();
   if (!(await p.getByRole('button', { name: 'Enviar para aprovação' }).isDisabled())) {
     throw new Error('envio para aprovação deveria exigir a análise');
   }
-  await p.getByText('Etapa atual: Desmontagem').waitFor();
+  await p.getByText('Etapa atual: Lavação').waitFor();
   await p.setInputFiles('input[type=file]', fotos(1));
   await p.getByText('Nenhuma foto do processo ainda.').waitFor({ state: 'detached', timeout: 30000 });
   await p.getByLabel('Mostrar ao cliente').last().check();
   await toast(p, 'Foto liberada para o cliente.');
   await shot(p, '02-em-analise');
-  step('em análise na desmontagem; aprovação bloqueada sem análise; foto liberada ao cliente');
+  step('em análise na lavação; aprovação bloqueada sem análise; foto liberada ao cliente');
 
   // Segunda OS a partir do cliente, cancelada com motivo
   await abrir(p, urlCliente.replace(BASE, '') + '?aba=os');

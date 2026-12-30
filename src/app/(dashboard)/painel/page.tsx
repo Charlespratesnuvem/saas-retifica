@@ -5,6 +5,7 @@ import { requireEmpresa } from "@/lib/auth";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AvisoPermissao } from "./aviso-permissao";
 import { Conferencias } from "./conferencias";
+import { LigarHoje } from "./ligar-hoje";
 
 export const metadata: Metadata = { title: "Painel" };
 
@@ -16,6 +17,9 @@ export default function PainelPage() {
       </Suspense>
       <Suspense>
         <AvisoPermissao />
+      </Suspense>
+      <Suspense>
+        <LigarHoje />
       </Suspense>
       <Suspense>
         <Conferencias />
@@ -48,7 +52,7 @@ export default function PainelPage() {
                 Produção
               </Link>
             </CardTitle>
-            <CardDescription>Etapas da oficina, da desmontagem à expedição, com responsável e tempo.</CardDescription>
+            <CardDescription>Quadro da oficina, da lavação à retirada, com responsável e tempo.</CardDescription>
           </CardHeader>
         </Card>
       </div>

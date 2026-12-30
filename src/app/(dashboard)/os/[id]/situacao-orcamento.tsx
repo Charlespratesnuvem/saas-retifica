@@ -1,4 +1,5 @@
 import { dataBr, type StatusOs } from "@/lib/os";
+import { CANAL_AUTORIZACAO_LABEL } from "@/lib/quadro";
 import { PortalLink } from "./portal-link";
 
 export function SituacaoOrcamento({
@@ -18,7 +19,7 @@ export function SituacaoOrcamento({
   url: string | null;
   enviadoEm: string | null;
   aprovadoEm: string | null;
-  aprovacao: { canal: string; nome?: string; ip?: string } | null;
+  aprovacao: { canal: string; nome?: string; ip?: string; na_entrada?: boolean } | null;
   recusadoEm: string | null;
   recusaMotivo: string | null;
 }) {
@@ -27,7 +28,9 @@ export function SituacaoOrcamento({
       <p className="rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm" data-testid="registro-aprovacao">
         {aprovacao.canal === "link"
           ? `Aprovado pelo cliente no link em ${dataBr(aprovadoEm, true)} por ${aprovacao.nome}${aprovacao.ip ? ` (IP ${aprovacao.ip})` : ""}.`
-          : `Aprovação registrada no balcão em ${dataBr(aprovadoEm, true)}${aprovacao.nome ? ` por ${aprovacao.nome}` : ""}.`}
+          : aprovacao.na_entrada
+            ? `Entrou já autorizado por ${aprovacao.nome} ${CANAL_AUTORIZACAO_LABEL[aprovacao.canal] ?? ""}. Liberado em ${dataBr(aprovadoEm, true)}.`
+            : `Aprovação registrada ${CANAL_AUTORIZACAO_LABEL[aprovacao.canal] ?? "no balcão"} em ${dataBr(aprovadoEm, true)}${aprovacao.nome ? ` por ${aprovacao.nome}` : ""}.`}
       </p>
     );
   }
@@ -36,8 +39,8 @@ export function SituacaoOrcamento({
     <div className="grid gap-2 rounded-md border bg-muted/30 p-3">
       {recusadoEm ? (
         <p className="text-sm font-medium text-destructive">
-          Cliente recusou em {dataBr(recusadoEm, true)}: {recusaMotivo}. Revise o orçamento (voltar para análise) ou cancele a
-          OS. O cliente ainda pode aprovar pelo link.
+          Cliente recusou em {dataBr(recusadoEm, true)}: {recusaMotivo}. Revise o orçamento (voltar para análise) ou
+          encerre abaixo. O cliente ainda pode aprovar pelo link.
         </p>
       ) : (
         <p className="text-sm">
