@@ -50,6 +50,18 @@ if ! grep -q '^CREDENCIAIS_CHAVE=.' /opt/retifica/app/.env; then
   printf '\nCREDENCIAIS_CHAVE=%s\n' "$(head -c 32 /dev/urandom | base64)" >> /opt/retifica/app/.env
   echo "CREDENCIAIS_CHAVE criada no .env do app"
 fi
+# Segredo JWT do Supabase, para as consultas da IA (MCP). Copiado do próprio Supabase.
+if ! grep -q '^SUPABASE_JWT_SECRET=.' /opt/retifica/app/.env; then
+  J=$(docker exec supabase-auth printenv GOTRUE_JWT_SECRET || true)
+  if [ -n "$J" ]; then
+    cp -p /opt/retifica/app/.env /root/backups/app-env-jwt-$TS
+    sed -i '/^SUPABASE_JWT_SECRET=/d' /opt/retifica/app/.env
+    printf '\nSUPABASE_JWT_SECRET=%s\n' "$J" >> /opt/retifica/app/.env
+    echo "SUPABASE_JWT_SECRET copiado para o .env do app"
+  else
+    echo "AVISO: segredo JWT não encontrado; o acesso da IA fica desligado"
+  fi
+fi
 echo "== subindo"
 cd /opt/retifica/app && docker compose up -d
 st=x; for i in $(seq 1 40); do st=$(docker inspect -f '{{.State.Health.Status}}' retifica-app); [ "$st" = healthy ] && break; sleep 3; done
