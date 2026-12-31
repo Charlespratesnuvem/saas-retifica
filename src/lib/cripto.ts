@@ -1,5 +1,5 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes } from "node:crypto";
 import { serverEnv } from "@/lib/env.server";
 
 /** Chave AES de 32 bytes, em base64, na variável CREDENCIAIS_CHAVE. */
@@ -36,4 +36,10 @@ export function sha256(texto: string) {
 
 export function tokenAleatorio(bytes = 32) {
   return randomBytes(bytes).toString("hex");
+}
+
+/** Assinatura HMAC (base64url) com chave derivada, separada por contexto. */
+export function assinar(texto: string, contexto: string) {
+  const derivada = Buffer.from(hkdfSync("sha256", chave(), "", `assinatura:${contexto}`, 32));
+  return createHmac("sha256", derivada).update(texto).digest("base64url");
 }

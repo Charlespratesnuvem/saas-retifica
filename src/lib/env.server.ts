@@ -3,6 +3,8 @@ import { z } from "zod";
 
 const serverSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+  /** Segredo HS256 do Supabase. Assina o JWT de 1 minuto das consultas da IA (MCP). */
+  SUPABASE_JWT_SECRET: z.string().min(32).optional(),
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).default("Retífica <nao-responda@autoprates.com.br>"),
   /** 32 bytes em base64 (openssl rand -base64 32). Cifra chaves de API das empresas. */
@@ -18,6 +20,7 @@ const serverSchema = z.object({
 export function serverEnv() {
   return serverSchema.parse({
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || undefined,
+    SUPABASE_JWT_SECRET: process.env.SUPABASE_JWT_SECRET || undefined,
     RESEND_API_KEY: process.env.RESEND_API_KEY || undefined,
     EMAIL_FROM: process.env.EMAIL_FROM || undefined,
     CREDENCIAIS_CHAVE: process.env.CREDENCIAIS_CHAVE || undefined,

@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { STATUS_OS } from "@/lib/os";
+import { STATUS_OS, type Etapa, type StatusOs } from "@/lib/os";
+import { COLUNAS, COLUNA_LABEL, colunaDaOs } from "@/lib/quadro";
 import { STATUS_NOTA } from "@/lib/notas";
 import { ETAPAS_LEAD } from "@/lib/vendas";
 import { ErroConsulta, type Supabase } from "./acoes";
@@ -14,10 +15,14 @@ type Consulta<S extends z.ZodType> = {
 };
 const consulta = <S extends z.ZodType>(c: Consulta<S>) => c;
 
+const REGIMES = { 1: "Simples Nacional", 2: "Simples Nacional, acima do sublimite", 3: "Regime normal", 4: "MEI" } as const;
+
 const data = z.iso.date().describe("AAAA-MM-DD");
 const periodo = z.object({ inicio: data, fim: data });
 const termo = z.string().trim().max(80).optional();
 const LISTA = 40;
+/** Consulta vai sempre por GET: o PostgREST abre a transação como READ ONLY e o banco recusa qualquer gravação. */
+const LEITURA = { get: true } as const;
 
 function lido<T>(r: { data: T; error: { code?: string; message: string } | null }) {
   if (!r.error) return r.data;
@@ -47,7 +52,7 @@ export const CONSULTAS = {
       "Para comparar períodos, chame uma vez para cada um.",
     andamento: "Montando o relatório",
     entrada: periodo,
-    rodar: async (sb, d) => lido(await sb.rpc("relatorio_geral", { p_inicio: d.inicio, p_fim: d.fim })),
+    rodar: async (sb, d) => lido(await sb.rpc("relatorio_geral", { p_inicio: d.inicio, p_fim: d.fim }, LEITURA)),
   }),
 
   buscar_os: consulta({
@@ -114,7 +119,7 @@ export const CONSULTAS = {
         sb.from("os_etapas").select("etapa, operador_id, iniciada_em, finalizada_em, duracao_min, retrabalho").eq("os_id", os.id).order("iniciada_em"),
         sb.from("os_historico").select("de, para, observacao, created_at").eq("os_id", os.id).order("created_at"),
         sb.from("analises_dimensionais").select("status, diagnostico, concluida_em").eq("os_id", os.id).maybeSingle(),
-        sb.rpc("nomes_equipe"),
+        sb.rpc("nomes_equipe", {}, LEITURA),
       ]);
       const nomes = new Map(((lido(equipe) ?? []) as { user_id: string; nome: string }[]).map((n) => [n.user_id, n.nome]));
       return {
@@ -129,7 +134,7 @@ export const CONSULTAS = {
   }),
 
   buscar_contas: consulta({
-    descricao: `Contas a pagar ou a receber, com a soma de todas as encontradas (lista até ${LISTA}). Dá o id usado nas propostas.`,
+    descricao: `Contas a pagar ou a receber, com a soma de todas as encontradas (lista até ${LISTA}). Traz o id de cada conta.`,
     andamento: "Consultando o financeiro",
     entrada: z.object({
       tipo: z.enum(["receber", "pagar"]),
@@ -233,7 +238,7 @@ export const CONSULTAS = {
     descricao: "Dos leads que chegaram no período: conversão por canal e campanha, e motivos de perda.",
     andamento: "Calculando a conversão",
     entrada: periodo,
-    rodar: async (sb, d) => lido(await sb.rpc("indicadores_vendas", { p_inicio: d.inicio, p_fim: d.fim })),
+    rodar: async (sb, d) => lido(await sb.rpc("indicadores_vendas", { p_inicio: d.inicio, p_fim: d.fim }, LEITURA)),
   }),
 
   tempos_da_equipe: consulta({
@@ -241,7 +246,7 @@ export const CONSULTAS = {
     andamento: "Calculando os tempos",
     entrada: periodo,
     rodar: async (sb, d) =>
-      ((lido(await sb.rpc("relatorio_tempos", { p_inicio: d.inicio, p_fim: d.fim })) ?? []) as Record<string, unknown>[]).map(
+      ((lido(await sb.rpc("relatorio_tempos", { p_inicio: d.inicio, p_fim: d.fim }, LEITURA)) ?? []) as Record<string, unknown>[]).map(
         ({ operador, etapa, passagens, retrabalhos, total_min, media_min }) => ({
           operador: String(operador).split("@")[0],
           etapa,
@@ -268,6 +273,132 @@ export const CONSULTAS = {
       if (d.ate) q = q.lte("created_at", fimDoDia(d.ate));
       const r = await q;
       return { total: r.count, notas: lido(r) };
+    },
+  }),
+
+  lucro_ou_prejuizo: consulta({
+    descricao:
+      "Resultado do período: lucro ou prejuízo estimado (OS entregues, outras receitas, despesas por categoria e imposto) e, separado, o caixa (dinheiro que entrou e saiu), com categorias e mês a mês. " +
+      "Use quando a pergunta for se a empresa ganhou ou perdeu dinheiro, para onde vai o dinheiro ou como evoluiu.",
+    andamento: "Calculando o resultado",
+    entrada: periodo,
+    rodar: async (sb, d) => ({
+      ...(lido(await sb.rpc("resultado_empresa", { p_inicio: d.inicio, p_fim: d.fim }, LEITURA)) as Record<string, unknown>),
+      como_ler: [
+        "Lucro ou prejuízo e saldo de caixa são coisas diferentes: diga qual está usando.",
+        "É estimativa gerencial, não a contabilidade. Conta só o que foi lançado: se salários, aluguel e outras despesas não estão em contas a pagar, o lucro real é menor. Avise quando as despesas parecerem incompletas.",
+        "OS entra quando é entregue. Despesas e outras receitas entram pelo vencimento. A compra de peças não aparece no resultado, porque o custo entra quando a peça é usada; aparece no caixa.",
+      ],
+    }),
+  }),
+
+  lucro_por_os: consulta({
+    descricao: `Receita, custos, lucro e margem de cada OS entregue no período (até ${LISTA}). Mão de obra própria e despesas fixas não entram. Mostra quais serviços e clientes dão lucro ou prejuízo.`,
+    andamento: "Calculando o lucro das OS",
+    entrada: periodo.extend({ ordem: z.enum(["menor_lucro", "maior_lucro"]).default("menor_lucro") }),
+    rodar: async (sb, d) => {
+      const r = await sb
+        .rpc("lucro_das_os", { p_inicio: d.inicio, p_fim: d.fim }, { ...LEITURA, count: "exact" })
+        .order("lucro", { ascending: d.ordem === "menor_lucro" })
+        .order("numero")
+        .limit(LISTA);
+      return { total: r.count, os: lido(r) };
+    },
+  }),
+
+  analise_de_clientes: consulta({
+    descricao:
+      `Clientes com compras no período e no período anterior de mesma duração, valor médio por OS, última OS, dias sem voltar, garantias, orçamentos recusados e valor em atraso (até ${LISTA}), mais um resumo da carteira. ` +
+      'Ordem "valor": quem mais comprou no período. "sumidos": já compraram e não abrem OS há mais de 90 dias, do maior para o menor histórico. "atraso": quem deve.',
+    andamento: "Analisando os clientes",
+    entrada: periodo.extend({ ordem: z.enum(["valor", "sumidos", "atraso"]).default("valor") }),
+    rodar: async (sb, d) =>
+      lido(await sb.rpc("analise_clientes", { p_inicio: d.inicio, p_fim: d.fim, p_ordem: d.ordem, p_limite: LISTA }, LEITURA)),
+  }),
+
+  quadro_de_producao: consulta({
+    descricao: "O quadro de produção agora: quantas OS em cada coluna e quais são, desde quando estão ali, com quem, previsão de entrega e peça em falta. Serve para achar gargalos.",
+    andamento: "Olhando o quadro de produção",
+    entrada: z.object({}),
+    rodar: async (sb, _d, hoje) => {
+      const [ordens, abertas, equipe] = await Promise.all([
+        sb
+          .from("ordens_servico")
+          .select(
+            "id, numero, tipo, status, etapa_atual, data_entrada, previsao_entrega, a_faturar, aguardando_pecas_desde, aguardando_pecas_nota, nao_autorizada_em, orcamento_enviado_em, clientes(nome), motores(descricao, modelos_motor(fabricante, modelo)), analises_dimensionais(status)",
+          )
+          .or("status.in.(em_analise,aguardando_aprovacao,aprovada,em_execucao,pronta),and(status.eq.entregue,a_faturar.is.true)")
+          .order("previsao_entrega", { ascending: true, nullsFirst: false })
+          .order("numero"),
+        sb.from("os_etapas").select("os_id, iniciada_em, operador_id, retrabalho").is("finalizada_em", null),
+        sb.rpc("nomes_equipe", {}, LEITURA),
+      ]);
+      const nomes = new Map(((lido(equipe) ?? []) as { user_id: string; nome: string }[]).map((n) => [n.user_id, n.nome]));
+      const etapas = new Map((lido(abertas) ?? []).map((e) => [e.os_id, e]));
+      const colunas = COLUNAS.map((c) => ({ coluna: COLUNA_LABEL[c], quantidade: 0, atrasadas: 0, os: [] as object[] }));
+      for (const o of lido(ordens) ?? []) {
+        // Uma análise por OS: a API devolve objeto ou lista conforme a restrição.
+        const analises = [o.analises_dimensionais as unknown].flat() as ({ status: string } | null)[];
+        const coluna = colunaDaOs({
+          status: o.status as StatusOs,
+          etapa: o.etapa_atual as Etapa | null,
+          analiseConcluida: analises.some((a) => a?.status === "concluida"),
+          aguardandoPecas: o.aguardando_pecas_desde !== null,
+          aFaturar: o.a_faturar === true,
+          naoAutorizada: o.nao_autorizada_em !== null,
+        });
+        if (!coluna) continue;
+        const c = colunas[COLUNAS.indexOf(coluna)];
+        const m = o.motores as unknown as { descricao: string | null; modelos_motor: { fabricante: string; modelo: string } | null } | null;
+        const etapa = etapas.get(o.id);
+        const atrasada = ["pronta", "entregue"].includes(o.status) ? false : o.previsao_entrega !== null && o.previsao_entrega < hoje;
+        c.quantidade++;
+        if (atrasada) c.atrasadas++;
+        if (c.os.length >= LISTA / 2) continue;
+        c.os.push({
+          numero: o.numero,
+          garantia: o.tipo === "garantia",
+          cliente: (o.clientes as unknown as { nome: string }).nome,
+          motor: m?.modelos_motor ? `${m.modelos_motor.fabricante} ${m.modelos_motor.modelo}` : m?.descricao,
+          entrada: o.data_entrada,
+          previsao: o.previsao_entrega,
+          atrasada,
+          desde: coluna === "aguardando_autorizacao" ? o.orcamento_enviado_em : coluna === "aguardando_pecas" ? o.aguardando_pecas_desde : (etapa?.iniciada_em ?? null),
+          operador: etapa?.operador_id ? (nomes.get(etapa.operador_id) ?? null) : null,
+          retrabalho: etapa?.retrabalho ?? false,
+          falta_peca: o.aguardando_pecas_nota,
+        });
+      }
+      return { aviso: `Cada coluna lista até ${LISTA / 2} OS; "quantidade" conta todas.`, colunas };
+    },
+  }),
+
+  dados_da_empresa: consulta({
+    descricao: "Quem é a empresa: nome, cidade, regime tributário, tamanho da equipe por papel e quantidade de clientes, OS, serviços e peças cadastrados.",
+    andamento: "Vendo os dados da empresa",
+    entrada: z.object({}),
+    rodar: async (sb) => {
+      const contar = (tabela: string) => sb.from(tabela).select("*", { count: "exact", head: true });
+      const [empresa, fiscal, equipe, clientes, os, servicos, pecas] = await Promise.all([
+        sb.rpc("empresa_da_consulta", {}, LEITURA),
+        sb.from("fiscal_config").select("regime_tributario, cnae, ambiente").maybeSingle(),
+        sb.from("memberships").select("role").eq("ativo", true),
+        contar("clientes"),
+        contar("ordens_servico"),
+        contar("servicos"),
+        contar("pecas"),
+      ]);
+      const papeis: Record<string, number> = {};
+      for (const { role } of lido(equipe) ?? []) papeis[role] = (papeis[role] ?? 0) + 1;
+      const f = lido(fiscal);
+      return {
+        ...(lido(empresa) as Record<string, unknown>),
+        regime_tributario: f ? REGIMES[f.regime_tributario as keyof typeof REGIMES] : null,
+        cnae: f?.cnae ?? null,
+        notas_fiscais_em: f?.ambiente ?? null,
+        equipe: papeis,
+        cadastros: { clientes: clientes.count, ordens_de_servico: os.count, servicos: servicos.count, pecas: pecas.count },
+      };
     },
   }),
 } as const;

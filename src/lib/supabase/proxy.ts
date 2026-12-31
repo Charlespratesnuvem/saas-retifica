@@ -11,6 +11,10 @@ const ROTAS_PUBLICAS = [
   "/auth",
   "/p",
   "/api/webhooks",
+  // Acesso da IA: cada rota confere o próprio token. A tela /oauth/autorizar exige login.
+  "/api/mcp",
+  "/api/oauth",
+  "/.well-known",
 ];
 
 function isPublica(pathname: string) {

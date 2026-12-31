@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, Boxes, Building2, ChartColumn, ClipboardList, Cog, Columns3, Contact, CreditCard, Factory, Landmark, LayoutDashboard, Megaphone, ReceiptText, Smartphone, Sparkles, Tags, TrendingUp, Users, Wallet } from "lucide-react";
+import { Bot, Boxes, Building2, ChartColumn, ClipboardList, Cog, Columns3, Contact, CreditCard, Factory, Landmark, LayoutDashboard, Megaphone, Plug, ReceiptText, Smartphone, Sparkles, Tags, TrendingUp, Users, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITENS = [
@@ -24,6 +24,7 @@ const ITENS = [
   { href: "/configuracoes/cobranca", label: "Cobrança online", icon: CreditCard },
   { href: "/configuracoes/fiscal", label: "Configuração fiscal", icon: Landmark },
   { href: "/configuracoes/assistente", label: "Configurar assistente", icon: Bot },
+  { href: "/configuracoes/acesso-ia", label: "Acesso da IA", icon: Plug },
   { href: "/configuracoes/empresa", label: "Empresa", icon: Building2 },
   { href: "/configuracoes/usuarios", label: "Usuários", icon: Users },
 ] as const;

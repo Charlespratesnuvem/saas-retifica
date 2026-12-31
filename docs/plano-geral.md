@@ -32,3 +32,4 @@ Versão completa e comentada: documento "SaaS Retífica: plano geral e especific
 * [Financeiro](modulo-financeiro.md) — Fase 4 (contas a receber e a pagar, cobrança online pelo Asaas)
 * [Fiscal](modulo-fiscal.md) — Fase 5 (NFS-e e NF-e pela Focus NFe, notas recebidas, área do contador)
 * [Assistente e Relatórios](modulo-assistente.md) — relatórios, resumo diário por e-mail e agente que propõe ações
+* [Acesso da IA](modulo-acesso-ia.md) — servidor MCP só de leitura, para perguntar sobre a empresa no Claude ou no ChatGPT
